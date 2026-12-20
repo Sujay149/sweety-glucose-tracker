@@ -1,14 +1,6 @@
 import React, { useState, useEffect } from "react";
-import {
-  House,
-  History,
-  ChartPie,
-  Search,
-  Pencil,
-  Trash2,
-  ChevronRight,
-} from "lucide-react";
-import { dateError, today, slots } from "./shared";
+import { House, History, ChartPie, ChevronRight } from "lucide-react";
+import { dateError, today } from "./shared";
 const pages = {
   overview: ["Overview", House],
   history: ["History", History],
@@ -79,54 +71,3 @@ export function OverviewLinks({ day, period }) {
     </div>
   );
 }
-export function Records({ report, edit, remove, format, choose }) {
-  const [search, filter] = useState("");
-  const rows = report.readings
-    .filter((r) =>
-      [r.day, format(r.day), slots[r.slot], r.value]
-        .join(" ")
-        .toLowerCase()
-        .includes(search.trim().toLowerCase()),
-    )
-    .sort((a, b) => b.day.localeCompare(a.day));
-  return (
-    <>
-      <label className="search">
-        <Search />
-        <input
-          type="search"
-          aria-label="Search records"
-          placeholder="Search by date, time slot or value"
-          value={search}
-          onChange={(e) => filter(e.target.value)}
-        />
-      </label>
-      {!rows.length && !!report.count && <p>No matches in this period.</p>}
-      {rows.map((r) => (
-        <div className="record" key={r.id}>
-          <button onClick={() => choose(r.day)}>
-            {format(r.day)}
-            <small>{slots[r.slot]}</small>
-          </button>
-          <b>
-            {r.value} <small>mg/dL</small>
-          </b>
-          <button
-            aria-label={"Edit " + slots[r.slot] + " " + r.day}
-            onClick={() => edit(r)}
-          >
-            <Pencil />
-          </button>
-          <button
-            aria-label={"Delete " + slots[r.slot] + " " + r.day}
-            onClick={() => remove(r)}
-          >
-            <Trash2 />
-          </button>
-        </div>
-      ))}
-    </>
-  );
-}
-
-

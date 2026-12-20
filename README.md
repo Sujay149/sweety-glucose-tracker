@@ -1,6 +1,6 @@
 # Sweety
 
-A personal glucose log built with React, Express and PostgreSQL. Choose a date from the calendar or seven-day strip, add a reading, then switch between daily, month-to-date and previous-month reports. Pencil and trash buttons edit or delete a reading.
+A personal glucose log built with React, Express and PostgreSQL. Choose a date from the calendar or scrollable month strip, add a reading, then switch between daily, month-to-date and previous-month reports. Pencil and trash buttons edit or delete a reading.
 
 ## Explore the journal
 
@@ -8,7 +8,8 @@ Use the top navigation on desktop or the floating bottom bar on mobile. Overview
 
 - Choose Month to date or Previous month to review the full reporting period. Daily view pairs the selected day's log with the trend from the first of that month through that day.
 - Filter the chart by slot or inspect daily averages. Missing days break the line. Each chart point averages that day's recorded values, while the report average uses every reading across the period.
-- Hover or focus a point for its value. Select a day to open its daily log. In History, select either monthly period to search by date, slot or value. Select a date for the daily editor. Reports places the average on a semicircle spanning the recorded minimum and maximum. Its colors indicate position within that range, not clinical thresholds. Equal readings center the marker. Select a bar for details or use the arrows to move through seven-day groups in a monthly report. The time-slot chart covers the entire selected period.
+- Hover or focus a point for its value. Select a day to open its daily log. In History, search the selected period by date, slot or value. The filter button opens slot, sort and glucose range controls. Search and filters affect the log only. The four summary cards show the selected day (the last day for monthly periods). Tap a card to add or edit its reading, or pick a day from the strip to open its daily log.
+- Reports places the average on a semicircle spanning the recorded minimum and maximum. Its colors indicate position within that range, not clinical thresholds. Equal readings center the marker. Select a bar for details or use the arrows to move through seven-day groups in a monthly report. The time-slot chart covers the entire selected period.
 - Export CSV downloads every recorded value in the selected report, regardless of the chart filter. Use the printer button to print or save as PDF. These files contain private data.
 - Undo is available for 10 seconds after deletion. It restores the reading with a new ID if the slot is still free.
 
@@ -58,6 +59,8 @@ Helmet sets browser security headers. API responses use no-store. Sessions have 
 - Dates use the server's local calendar for future-date validation. The browser and server are assumed to share a time zone. Month to date includes the selected day. Previous month uses the entire preceding calendar month.
 - GET /api/readings accepts day (YYYY-MM-DD) and period (daily, mtd or previous). The average weights each reading equally. The four allowed slot IDs and a unique owner/date/slot constraint enforce the daily limit even under concurrent writes.
 - This is a local assignment demo. Before using real patient data I would add HTTPS with secure cookies, a shared rate-limit store across servers, backups and a privacy review. I would also add automated browser tests and per-user time zones.
+
+
 
 
 

@@ -1,5 +1,6 @@
+import HistoryPage from "./HistoryPage.jsx";
 import ReportView from "./ReportView.jsx";
-import { usePage, href, Navigation, OverviewLinks, Records } from "./pages.jsx";
+import { usePage, href, Navigation, OverviewLinks } from "./pages.jsx";
 import Trend from "./Trend.jsx";
 import { csv } from "./trend";
 import { Download, Printer, CalendarDays, Check, Undo2 } from "lucide-react";
@@ -13,12 +14,6 @@ import {
   ArrowDownRight,
   Activity,
   Layers,
-  Sunrise,
-  Coffee,
-  Sun,
-  Moon,
-  Pencil,
-  Trash2,
   X,
   ChevronLeft,
   ChevronRight,
@@ -190,31 +185,6 @@ const format = (d) =>
     month: "short",
     year: "numeric",
   });
-function Week({ day, choose }) {
-  const end = new Date(day + "T12:00");
-  end.setDate(end.getDate() + 3);
-  const last = today(end) > today() ? new Date() : end;
-  return (
-    <div className="week">
-      {Array.from({ length: 7 }, (_, i) => {
-        const d = new Date(last);
-        d.setDate(last.getDate() - 6 + i);
-        const key = today(d);
-        return (
-          <button
-            key={key}
-            aria-pressed={day === key}
-            aria-label={format(key)}
-            onClick={() => choose(key)}
-          >
-            {d.getDate()}
-            <small>{d.toLocaleDateString("en", { weekday: "short" })}</small>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 function Progress({ report }) {
   const total =
     4 * (1 + (Date.parse(report.finish) - Date.parse(report.start)) / 86400000);
@@ -416,52 +386,64 @@ function App() {
             </button>
           </div>
         </section>
-        <nav aria-label="Report period">
-          <div>
-            {Object.entries({
-              daily: "Daily",
-              mtd: "Month to date",
-              previous: "Previous month",
-            }).map(([key, title]) => (
-              <button
-                key={key}
-                aria-pressed={period === key}
-                onClick={() => select(key)}
-              >
-                {title}
+        {section === "history" ? (
+          <HistoryPage
+            report={report}
+            {...page}
+            select={select}
+            choose={openDay}
+            format={format}
+            edit={edit}
+            remove={remove}
+          />
+        ) : (
+          <nav aria-label="Report period">
+            <div>
+              {Object.entries({
+                daily: "Daily",
+                mtd: "Month to date",
+                previous: "Previous month",
+              }).map(([key, title]) => (
+                <button
+                  key={key}
+                  aria-pressed={period === key}
+                  onClick={() => select(key)}
+                >
+                  {title}
+                </button>
+              ))}
+            </div>
+            <div>
+              {day !== today() && (
+                <button onClick={() => date(today())}>Today</button>
+              )}
+              <button aria-label="Previous day" onClick={() => shift(-1)}>
+                <ChevronLeft />
               </button>
-            ))}
-          </div>
-          <div>
-            {day !== today() && (
-              <button onClick={() => date(today())}>Today</button>
-            )}
-            <button aria-label="Previous day" onClick={() => shift(-1)}>
-              <ChevronLeft />
-            </button>
-            <label className="date">
-              <CalendarDays />
-              {format(day)}
-              <input
-                aria-label="Selected date"
-                type="date"
-                value={day}
-                max={today()}
-                onChange={(e) => {
-                  if (e.target.value && e.target.validity.valid)
-                    date(e.target.value);
-                }}
-              />
-            </label>
-            <button
-              aria-label="Next day"
-              disabled={day >= today()}
-              onClick={() => shift(1)}
-            >
-              <ChevronRight />
-            </button>
-          </div>
-        </nav>
+              <label className="date">
+                <CalendarDays />
+                {format(day)}
+                <input
+                  aria-label="Selected date"
+                  type="date"
+                  value={day}
+                  max={today()}
+                  onChange={(e) => {
+                    if (e.target.value && e.target.validity.valid)
+                      date(e.target.value);
+                  }}
+                />
+              </label>
+              <button
+                aria-label="Next day"
+                disabled={day >= today()}
+                onClick={() => shift(1)}
+              >
+                <ChevronRight />
+              </button>
+            </div>
+          </nav>
+        )}
         {error && (
           <p role="alert">
             {error}
@@ -469,7 +451,7 @@ function App() {
           </p>
         )}
         {!report && !error && <p role="status">Loading readings…</p>}
-        {report && (
+        {report && section !== "history" && (
           <>
             <div className={"workspace " + period}>
               {section === "reports" && (
@@ -521,73 +503,6 @@ function App() {
                   {...page}
                 />
               )}
-              {section === "history" && (
-                <section id="history" className="panel log">
-                  <div className="row">
-                    <h2>Reading log</h2>
-                    <small>
-                      {format(report.start)}
-                      {period !== "daily" && " – " + format(report.finish)}
-                    </small>
-                  </div>
-                  {period === "daily" && <Week day={day} choose={date} />}
-                  {!report.count && (
-                    <p>No readings yet. Add your first reading.</p>
-                  )}
-                  {period === "daily" ? (
-                    slots.map((name, i) => {
-                      const Icon = [Sunrise, Coffee, Sun, Moon][i],
-                        r = report.readings.find((r) => r.slot === i);
-                      return (
-                        <div className="entry" key={name}>
-                          <i className={"slot s" + i}>
-                            <Icon />
-                          </i>
-                          <span>
-                            {name.replace(" (fasting)", "")}
-                            {!i && <small>Fasting</small>}
-                          </span>
-                          {r ? (
-                            <>
-                              <b>
-                                {r.value} <small>mg/dl</small>
-                              </b>
-                              <button
-                                aria-label={"Edit " + name}
-                                onClick={() => edit(r)}
-                              >
-                                <Pencil />
-                              </button>
-                              <button
-                                aria-label={"Delete " + name}
-                                onClick={() => remove(r)}
-                              >
-                                <Trash2 />
-                              </button>
-                            </>
-                          ) : (
-                            <button
-                              className="add"
-                              onClick={() => edit({ day, slot: i })}
-                            >
-                              <Plus />
-                              Add
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })
-                  ) : (
-                    <Records
-                      report={report}
-                      format={format}
-                      edit={edit}
-                      remove={remove}
-                      choose={openDay}
-                    />
-                  )}
-                </section>
-              )}
             </div>
           </>
         )}
@@ -635,3 +550,4 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")).render(<App />);
+

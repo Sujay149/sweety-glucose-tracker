@@ -1,0 +1,398 @@
+.journal {
+  margin-top: 25px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 22px 32px;
+  align-items: start;
+}
+.lookup {
+  grid-column: 1/-1;
+}
+.find,
+.filters,
+.reading,
+.calendar,
+.summaries button,
+.scope,
+.noRows {
+  background: white;
+  border-radius: 26px;
+}
+.find,
+.find button,
+.month,
+.days,
+.reading,
+.scope,
+.badge,
+.summaries span,
+.filters {
+  display: flex;
+  align-items: center;
+}
+.find {
+  border-radius: 55px;
+  padding: 7px 8px 7px 22px;
+  gap: 5px;
+}
+.find input {
+  flex: 1;
+  font-size: 17px;
+}
+.find input:focus {
+  outline: none;
+}
+.find:focus-within {
+  box-shadow: 0 0 0 2px #87b7f4;
+}
+.find button,
+.scope [aria-pressed="true"] {
+  background: #0d0d0d;
+  color: white;
+}
+.find button {
+  height: 48px;
+  min-width: 48px;
+}
+.filters {
+  margin-top: 10px;
+  gap: 15px;
+  padding: 18px;
+  align-items: end;
+}
+.filters label {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+}
+.filters select,
+.filters input {
+  width: 100%;
+  margin-top: 6px;
+  background: #f2f5f7;
+  border-radius: 12px;
+}
+.filters button {
+  background: #d6e6f9;
+}
+.calendar {
+  padding: 22px;
+  margin-bottom: 26px;
+}
+.month button {
+  padding: 8px;
+}
+.month .date {
+  font-size: 16px;
+  font-weight: 450;
+}
+.days {
+  position: relative;
+  gap: 9px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: #ccd6df transparent;
+  margin-top: 20px;
+  padding-bottom: 10px;
+}
+.days button {
+  flex: 0 0 calc((100% - 54px) / 7);
+  scroll-snap-align: center;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 23px;
+  border-radius: 17px;
+  background: #f4f5f7;
+  padding: 15px 6px;
+}
+.days button:hover,
+.days button[aria-pressed="true"] {
+  background: #d7e2ec;
+}
+.days button:disabled {
+  opacity: 0.36;
+}
+.days small {
+  font-size: 14px;
+  color: #303337;
+}
+.summaries {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 15px;
+}
+.summaries button {
+  flex-direction: column;
+  align-items: start;
+  padding: 16px;
+  gap: 4px;
+  font-size: 16px;
+  font-weight: 400;
+  border-radius: 21px;
+}
+.summaries button:hover,
+.reading:hover {
+  box-shadow: 0 0 0 2px #bed4ea;
+}
+.summaries span {
+  gap: 4px;
+  font-size: 25px;
+  min-height: 33px;
+  margin-top: 15px;
+  letter-spacing: -0.7px;
+}
+.summaries small,
+.reading small {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.summaries .badge {
+  align-self: end;
+}
+.badge {
+  justify-content: center;
+  border-radius: 50%;
+  height: 45px;
+  width: 45px;
+  flex: none;
+}
+.badge svg {
+  width: 23px;
+  height: 23px;
+  stroke-width: 1.65;
+}
+.badge0 {
+  background: #fdf0ce;
+  color: #885911;
+}
+.badge1 {
+  background: #f5dfd2;
+  color: #81492c;
+}
+.badge2 {
+  background: #e2eed3;
+  color: #426628;
+}
+.badge3 {
+  background: #e8e1f4;
+  color: #624892;
+}
+.scope {
+  padding: 5px;
+  border-radius: 45px;
+}
+.scope button {
+  flex: 1;
+  padding: 11px 0;
+  font-size: 15px;
+}
+.results .row {
+  margin: 16px 0 10px;
+  min-height: 38px;
+}
+.results h2 small {
+  font-size: 16px;
+}
+.reading {
+  gap: 6px;
+  padding: 11px 17px;
+  margin-bottom: 10px;
+  border-radius: 25px;
+}
+.reading .detail {
+  margin-right: auto;
+  flex-direction: column;
+  align-items: start;
+  text-align: left;
+  gap: 3px;
+  padding: 3px 8px;
+  font-size: 22px;
+}
+.reading button:last-child:hover {
+  color: #ad3629;
+}
+.noRows {
+  padding: 24px;
+}
+@media (max-width: 1150px) {
+  .summaries button {
+    padding: 12px;
+    font-size: 14px;
+  }
+  .summaries span {
+    font-size: 22px;
+  }
+  .summaries small {
+    font-size: 11px;
+  }
+  .journal {
+    gap: 18px;
+  }
+  .calendar {
+    padding: 16px;
+  }
+  .days button {
+    flex-basis: calc((100% - 36px) / 5);
+  }
+}
+@media (max-width: 900px) {
+  .journal {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 16px;
+  }
+  .filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .filters button {
+    grid-column: 1/-1;
+  }
+  .days button {
+    flex-basis: calc((100% - 54px) / 7);
+  }
+  .summaries button {
+    padding: 16px;
+  }
+  .calendar {
+    margin-bottom: 18px;
+  }
+}
+@media (max-width: 600px) {
+  .journal {
+    gap: 14px;
+  }
+  .journal h2 {
+    font-size: 17px;
+  }
+  .find {
+    padding: 5px 6px 5px 15px;
+  }
+  .find button {
+    height: 43px;
+    min-width: 43px;
+  }
+  .find input {
+    font-size: 16px;
+  }
+  .calendar {
+    padding: 14px 14px 8px;
+    border-radius: 21px;
+  }
+  .calendar h2 {
+    font-size: 15px;
+  }
+  .month button {
+    padding: 6px;
+  }
+  .month .date {
+    margin: 0;
+    font-size: 14px;
+    gap: 4px;
+  }
+  .month svg {
+    width: 16px;
+  }
+  .days {
+    margin-top: 10px;
+    gap: 7px;
+    scrollbar-width: none;
+  }
+  .days button {
+    flex-basis: 21%;
+    font-size: 21px;
+    padding: 10px 4px;
+  }
+  .days small {
+    font-size: 12px;
+  }
+  .summaries {
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .summaries button {
+    padding: 9px 7px;
+    font-size: 12px;
+    border-radius: 16px;
+  }
+  .summaries span {
+    font-size: 20px;
+    gap: 2px;
+    margin-top: 6px;
+    min-height: 27px;
+  }
+  .summaries small {
+    font-size: 10px;
+  }
+  .summaries .badge {
+    height: 33px;
+    width: 33px;
+  }
+  .summaries svg {
+    width: 19px;
+  }
+  .scope button {
+    font-size: 12px;
+    padding: 9px 0;
+  }
+  .results .row {
+    margin: 7px 0;
+  }
+  .reading {
+    padding: 9px 11px;
+    gap: 0;
+    margin-bottom: 8px;
+  }
+  .reading .detail {
+    font-size: 19px;
+  }
+  .reading small {
+    font-size: 12px;
+  }
+  .reading .badge {
+    width: 39px;
+    height: 39px;
+  }
+  .reading button {
+    padding: 9px;
+  }
+}
+@media (max-width: 380px) {
+  .summaries small,
+  .month .date svg {
+    display: none;
+  }
+  .summaries button {
+    font-size: 11px;
+  }
+  .scope button {
+    font-size: 11px;
+  }
+  .month button {
+    padding: 4px;
+  }
+  .calendar {
+    padding-inline: 10px;
+  }
+}
+@media print {
+  .lookup,
+  .days,
+  .scope,
+  .month button,
+  .reading > button:not(.detail) {
+    display: none;
+  }
+  .reading .detail,
+  .summaries button {
+    display: flex !important;
+  }
+  .journal {
+    display: block;
+  }
+  .reading {
+    break-inside: avoid;
+  }
+}
