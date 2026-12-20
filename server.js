@@ -1,3 +1,4 @@
+import { demoEmail, demoSession } from "./demo.js";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 import express from "express";
@@ -5,7 +6,7 @@ import session from "express-session";
 import store from "connect-pg-simple";
 import bcrypt from "bcryptjs";
 import { db } from "./db.js";
-import { slots, validate, dateError } from "./shared.js";
+import { slots, validate, dateError, calendarDay } from "./shared.js";
 import { pathToFileURL } from "node:url";
 export const app = express();
 const hosted = process.env.VERCEL === "1";
@@ -51,6 +52,14 @@ app.use(
 function fail(res, error, status = 400) {
   return res.status(status).json({ error });
 }
+app.use("/api", (req, res, next) => {
+  try {
+    req.calendarDay = calendarDay(req.get("X-Time-Zone"));
+  } catch {
+    return fail(res, "Invalid time zone.");
+  }
+  next();
+});
 app.post(["/api/register", "/api/login"], async (req, res) => {
   const signup = req.path.endsWith("register");
   let { email, password, name } = req.body || {};
@@ -68,6 +77,8 @@ app.post(["/api/register", "/api/login"], async (req, res) => {
   email = email.trim().toLowerCase();
   let user;
   if (signup) {
+    if (email === demoEmail)
+      return fail(res, "This address is reserved for the demo.", 409);
     if (typeof name !== "string" || !name.trim())
       return fail(res, "Enter your name.");
     user = (
@@ -83,9 +94,10 @@ app.post(["/api/register", "/api/login"], async (req, res) => {
     if (!user || !(await bcrypt.compare(password, user.hash)))
       return fail(res, "Incorrect email or password.", 401);
   }
+  if (email === demoEmail) user = await demoSession(user.name, req.calendarDay);
   req.session.regenerate((err) => {
     if (err) return fail(res, "Session failed", 500);
-    req.session.user = { id: user.id, name: user.name };
+    req.session.user = { id: user.id, name: user.name, demo: !!user.demo };
     res.json(req.session.user);
   });
 });
@@ -95,11 +107,16 @@ app.use("/api", (req, res, next) => {
   next();
 });
 app.get("/api/me", (req, res) => res.json(req.session.user));
-app.post("/api/logout", (req, res) =>
+app.post("/api/logout", async (req, res) => {
+  if (req.session.user.demo)
+    await db.query(
+      "DELETE FROM users WHERE id=$1 AND demo_expires_at IS NOT NULL",
+      [req.owner],
+    );
   req.session.destroy((err) =>
     err ? fail(res, "Logout failed", 500) : res.json({}),
-  ),
-);
+  );
+});
 app.param("id", (req, res, next, id) =>
   /^[1-9]\d*$/.test(id) && Number(id) <= 2147483647
     ? next()
@@ -113,7 +130,7 @@ app.delete("/api/readings/:id", async (req, res) => {
   return result.rowCount ? res.json({}) : fail(res, "Reading not found.", 404);
 });
 async function save(req, res) {
-  const error = validate(req.body || {});
+  const error = validate(req.body || {}, req.calendarDay);
   if (error) return fail(res, error);
   const { day, slot, value } = req.body,
     id = req.params.id || null;
@@ -155,7 +172,8 @@ app.post("/api/readings", save);
 app.put("/api/readings/:id", save);
 app.get("/api/readings", async (req, res) => {
   const { day, period = "daily" } = req.query;
-  if (dateError(day)) return fail(res, dateError(day));
+  if (dateError(day, req.calendarDay))
+    return fail(res, dateError(day, req.calendarDay));
   if (!["daily", "mtd", "previous"].includes(period))
     return fail(res, "Invalid period");
   const result = await db.query(

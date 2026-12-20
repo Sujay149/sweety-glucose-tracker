@@ -101,3 +101,44 @@ test("throttle consecutive rejected logins", async () => {
     await request(app).post("/api/login").send({}).expect(400);
   await request(app).post("/api/login").send({}).expect(429);
 });
+import { calendarDay, dateError } from "./shared.js";
+import { demoSession } from "./demo.js";
+test("midnight follows the selected IANA zone, including year rollover", () => {
+  const now = new Date("2025-12-31T18:30:00Z");
+  assert.equal(calendarDay("Asia/Kolkata", now), "2026-01-01");
+  assert.equal(calendarDay("America/New_York", now), "2025-12-31");
+  assert.equal(
+    dateError("2026-01-01", calendarDay("Asia/Kolkata", now)),
+    undefined,
+  );
+  assert.match(dateError("2026-01-01", calendarDay("UTC", now)), /future/);
+});
+test("demo journals have separate owners, full prior months and an open dinner slot", async (t) => {
+  const ids = [];
+  t.after(() =>
+    db.query(
+      "DELETE FROM users WHERE id=ANY($1) AND demo_expires_at IS NOT NULL",
+      [ids],
+    ),
+  );
+  for (let i = 0; i < 2; i++)
+    ids.push((await demoSession("Test demo", "2025-01-31")).id);
+  assert.notEqual(ids[0], ids[1]);
+  const { rows } = await db.query(
+    "SELECT slot FROM readings WHERE owner=$1 AND day='2025-01-31' ORDER BY slot",
+    [ids[0]],
+  );
+  assert.deepEqual(
+    rows.map((r) => r.slot),
+    [0, 1, 2],
+  );
+  assert.equal(
+    (
+      await db.query(
+        "SELECT id FROM readings WHERE owner=$1 AND day<'2025-01-01'",
+        [ids[1]],
+      )
+    ).rowCount,
+    124,
+  );
+});

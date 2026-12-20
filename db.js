@@ -5,6 +5,7 @@ export const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 await db.query(`
 CREATE TABLE IF NOT EXISTS users(
  id serial PRIMARY KEY, name text NOT NULL, email text UNIQUE NOT NULL, hash text NOT NULL);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS demo_expires_at timestamptz;
 CREATE TABLE IF NOT EXISTS readings(
  id serial PRIMARY KEY, owner integer NOT NULL REFERENCES users ON DELETE CASCADE,
  day date NOT NULL, slot smallint NOT NULL CHECK(slot BETWEEN 0 AND 3),
