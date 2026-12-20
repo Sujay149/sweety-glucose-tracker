@@ -59,7 +59,14 @@ app.get("/api/cron/reminders", async (req, res) => {
   )
     return res.sendStatus(401);
   const { runReminders } = await import("./reminders.js");
-  res.json(await runReminders());
+  // Authentication is handled above. The user agent only selects a deduplication key.
+  const scheduled = req.get("user-agent") === "vercel-cron/1.0";
+  const result = await runReminders(undefined, scheduled);
+  console.log(
+    "Reminder scan finished",
+    JSON.stringify({ scheduled, ...result }),
+  );
+  res.json(result);
 });
 function fail(res, error, status = 400) {
   return res.status(status).json({ error });

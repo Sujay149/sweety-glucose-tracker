@@ -5,7 +5,14 @@ import { db } from "./db.js";
 import { calendarDay } from "./shared.js";
 
 // One bounded worker invocation per scheduled run, suitable for serverless hosting.
-export async function runReminders(day = calendarDay("Asia/Kolkata")) {
+export function reminderJobId(day, scheduled) {
+  return (scheduled ? "scheduled-" : "daily-") + day;
+}
+
+export async function runReminders(
+  day = calendarDay("Asia/Kolkata"),
+  scheduled = false,
+) {
   if (!process.env.REDIS_URL) throw Error("Set REDIS_URL");
   const connection = new Redis(process.env.REDIS_URL, {
     maxRetriesPerRequest: null,
@@ -48,7 +55,11 @@ GROUP BY u.id HAVING count(r.id)<4`,
     const job = await queue.add(
       "daily",
       { day },
-      { jobId: "daily-" + day, removeOnComplete: 7, removeOnFail: true },
+      {
+        jobId: reminderJobId(day, scheduled),
+        removeOnComplete: 7,
+        removeOnFail: true,
+      },
     );
     return await job.waitUntilFinished(events, 20000);
   } finally {

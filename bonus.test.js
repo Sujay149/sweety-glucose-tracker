@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import request from "supertest";
 import { db } from "./db.js";
 import { app } from "./server.js";
+import { reminderJobId } from "./reminders.js";
 import { closeCache } from "./reportCache.js";
 after(async () => {
   closeCache();
@@ -148,6 +149,10 @@ test("doctor signup requires registration and blocks arbitrary roles", async () 
         role,
       })
       .expect(400);
+});
+test("manual reminder checks cannot suppress the scheduled scan", () => {
+  assert.notEqual(reminderJobId(day, false), reminderJobId(day, true));
+  assert.equal(reminderJobId(day, true), "scheduled-" + day);
 });
 test("reminder endpoint requires the scheduler credential", async () => {
   await request(app).get("/api/cron/reminders").expect(401);
