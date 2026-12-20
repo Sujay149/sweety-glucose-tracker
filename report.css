@@ -1,0 +1,291 @@
+.reports .workspace {
+  display: block;
+}
+.reports .range {
+  margin-bottom: 16px;
+}
+.analysis {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(480px, 1.15fr);
+  gap: 4%;
+  align-items: start;
+}
+.summary {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  padding: clamp(24px, 4vw, 64px) 0;
+}
+.gauge {
+  width: 100%;
+  text-align: center;
+}
+.dial {
+  position: relative;
+  width: min(100%, 490px);
+  margin: auto;
+  container-type: inline-size;
+}
+.dial svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.dial div {
+  position: absolute;
+  bottom: 6%;
+  width: 100%;
+  font-size: 5cqw;
+  font-weight: 300;
+}
+.dial strong {
+  display: inline;
+  font-size: 15cqw;
+  font-weight: 470;
+  letter-spacing: -0.055em;
+  line-height: 1.2;
+}
+.dial p {
+  font-size: 4.6cqw;
+}
+.legend {
+  display: flex;
+  justify-content: center;
+  gap: 9%;
+  margin: 26px 0 18px;
+}
+.legend i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+.legend b {
+  display: block;
+  font-size: 29px;
+  font-weight: 480;
+  margin-top: 5px;
+}
+.gauge > p,
+.chartInfo {
+  color: #56616c;
+  font-size: 14px;
+}
+.summary a,
+.paging {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.summary a {
+  border-radius: 40px;
+  padding: 13px 20px;
+  text-decoration: none;
+  color: #101112;
+  background: white;
+}
+.summary a:hover {
+  background: #d6e6f9;
+}
+.charts {
+  display: grid;
+  gap: 18px;
+}
+.barChart {
+  padding: 22px 26px;
+}
+.paging button {
+  background: #f0f3f6;
+  padding: 8px;
+}
+.paging button:not(:disabled):hover {
+  background: #dae4ee;
+}
+.chartInfo {
+  margin: 5px 0 0;
+}
+.barArea {
+  height: clamp(118px, 9vw, 166px);
+  display: flex;
+  justify-content: space-evenly;
+  gap: 3%;
+  margin: 40px 0 32px;
+}
+.barArea button {
+  position: relative;
+  flex: 1;
+  align-items: end;
+  border-radius: 0;
+  padding: 0;
+  max-width: 94px;
+  font-size: 14px;
+}
+.barArea button:hover {
+  background: none;
+}
+.pillar {
+  position: relative;
+  width: 100%;
+  border-radius: 13px 13px 6px 6px;
+  background:
+    radial-gradient(circle, #34383c 1.25px, transparent 1.6px) 0 0/7px 7px,
+    #f2f4f6;
+}
+.pillar span {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.barArea button[aria-pressed="true"] .pillar {
+  background: #0c0c0d;
+}
+.barArea button[aria-pressed="true"] .pillar:before {
+  content: "";
+  position: absolute;
+  top: 7%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 7px;
+  height: 7px;
+  background: white;
+  border-radius: 50%;
+}
+.barArea button:hover .pillar {
+  box-shadow: 0 0 0 2px #5599ed;
+}
+.barArea button[aria-pressed="true"] .pillar span {
+  background: #dff6e7;
+  border-radius: 20px;
+  padding: 3px 9px;
+  color: #235438;
+}
+.barArea small {
+  position: absolute;
+  top: calc(100% + 9px);
+  font-size: 14px;
+  white-space: nowrap;
+  color: #262c30;
+}
+.daily .analysis {
+  align-items: center;
+}
+.daily .barArea {
+  height: clamp(155px, 16vw, 270px);
+}
+@media (max-width: 950px) {
+  .analysis {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .summary {
+    padding: 4px 0;
+    gap: 16px;
+  }
+  .dial {
+    width: min(100%, 380px);
+  }
+  .summary a {
+    padding: 10px 16px;
+  }
+  .legend {
+    margin: 14px 0 10px;
+  }
+  .reports .range {
+    text-align: center;
+  }
+  .charts {
+    width: 100%;
+  }
+}
+@media (max-width: 540px) {
+  .barChart {
+    padding: 17px 14px;
+  }
+  .barArea small,
+  .barArea button {
+    font-size: 11px;
+  }
+  .barArea {
+    gap: 2%;
+  }
+  .barArea button[aria-pressed="true"] .pillar span {
+    padding: 3px 5px;
+  }
+  .legend {
+    gap: 7%;
+    font-size: 14px;
+  }
+  .legend b {
+    font-size: 23px;
+  }
+  .chartInfo,
+  .gauge > p {
+    font-size: 13px;
+  }
+  .paging {
+    gap: 3px;
+  }
+  .paging button {
+    padding: 6px;
+  }
+  .pillar {
+    border-radius: 9px 9px 4px 4px;
+  }
+}
+@media print {
+  .analysis {
+    display: block;
+  }
+  .barArea button {
+    display: flex !important;
+    print-color-adjust: exact;
+  }
+  .barChart,
+  .summary {
+    break-inside: avoid;
+  }
+  .paging,
+  .summary a {
+    display: none;
+  }
+  .dial {
+    max-width: 320px;
+  }
+  .summary {
+    padding: 0;
+  }
+}
+@media (max-width: 740px) {
+  .reports .summary {
+    display: contents;
+  }
+  .summary a {
+    grid-row: 3;
+    justify-self: center;
+  }
+  .reports .analysis {
+    gap: 14px;
+  }
+  .reports .dial {
+    max-width: 300px;
+  }
+  .reports .range {
+    margin-bottom: 8px;
+  }
+  .reports .legend {
+    margin: 8px 0 4px;
+  }
+  .reports .barArea {
+    height: clamp(90px, 12vh, 130px);
+    margin: 33px 0 24px;
+  }
+  .reports .barChart {
+    padding-block: 13px;
+  }
+  .reports .daily .barArea {
+    height: 145px;
+  }
+}

@@ -8,11 +8,13 @@ Use the top navigation on desktop or the floating bottom bar on mobile. Overview
 
 - Choose Month to date or Previous month to review the full reporting period. Daily view pairs the selected day's log with the trend from the first of that month through that day.
 - Filter the chart by slot or inspect daily averages. Missing days break the line. Each chart point averages that day's recorded values, while the report average uses every reading across the period.
-- Hover or focus a point for its value. Select a day to open its daily log. In History, select either monthly period to search by date, slot or value. Select a date for the daily editor. Reports includes a breakdown of averages by slot.
+- Hover or focus a point for its value. Select a day to open its daily log. In History, select either monthly period to search by date, slot or value. Select a date for the daily editor. Reports places the average on a semicircle spanning the recorded minimum and maximum. Its colors indicate position within that range, not clinical thresholds. Equal readings center the marker. Select a bar for details or use the arrows to move through seven-day groups in a monthly report. The time-slot chart covers the entire selected period.
 - Export CSV downloads every recorded value in the selected report, regardless of the chart filter. Use the printer button to print or save as PDF. These files contain private data.
 - Undo is available for 10 seconds after deletion. It restores the reading with a new ID if the slot is still free.
 
-![Monthly trend](screens/monthly.png)
+[Mobile report](screens/reports-mobile.png)
+
+![Monthly report](screens/monthly.png)
 
 ![Daily dashboard](screens/daily.png)
 
@@ -56,6 +58,8 @@ Helmet sets browser security headers. API responses use no-store. Sessions have 
 - Dates use the server's local calendar for future-date validation. The browser and server are assumed to share a time zone. Month to date includes the selected day. Previous month uses the entire preceding calendar month.
 - GET /api/readings accepts day (YYYY-MM-DD) and period (daily, mtd or previous). The average weights each reading equally. The four allowed slot IDs and a unique owner/date/slot constraint enforce the daily limit even under concurrent writes.
 - This is a local assignment demo. Before using real patient data I would add HTTPS with secure cookies, a shared rate-limit store across servers, backups and a privacy review. I would also add automated browser tests and per-user time zones.
+
+
 
 
 

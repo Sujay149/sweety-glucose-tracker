@@ -79,47 +79,6 @@ export function OverviewLinks({ day, period }) {
     </div>
   );
 }
-export function Breakdown({ report, day, period }) {
-  const means = slots.map((name, i) => {
-    const rows = report.readings.filter((r) => r.slot === i);
-    return {
-      name,
-      count: rows.length,
-      value: rows.length
-        ? rows.reduce((sum, r) => sum + r.value, 0) / rows.length
-        : 0,
-    };
-  });
-  const max = Math.max(1, ...means.map((m) => m.value));
-  return (
-    <section className="panel breakdown">
-      <div className="row">
-        <h2>Average by time slot</h2>
-        <a href={href("history", day, period)}>
-          View history <ChevronRight />
-        </a>
-      </div>
-      {!report.count ? (
-        <p>No readings in this period.</p>
-      ) : (
-        means.map(({ name, count, value }) => (
-          <div className="mean" key={name}>
-            <span>
-              {name}
-              <small>
-                {count} {count === 1 ? "reading" : "readings"}
-              </small>
-            </span>
-            <div>
-              <i style={{ width: (100 * value) / max + "%" }} />
-            </div>
-            <b>{count ? value.toFixed(1) + " mg/dL" : "—"}</b>
-          </div>
-        ))
-      )}
-    </section>
-  );
-}
 export function Records({ report, edit, remove, format, choose }) {
   const [search, filter] = useState("");
   const rows = report.readings
@@ -169,3 +128,5 @@ export function Records({ report, edit, remove, format, choose }) {
     </>
   );
 }
+
+

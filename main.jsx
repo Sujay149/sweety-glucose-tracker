@@ -1,11 +1,5 @@
-import {
-  usePage,
-  href,
-  Navigation,
-  OverviewLinks,
-  Breakdown,
-  Records,
-} from "./pages.jsx";
+import ReportView from "./ReportView.jsx";
+import { usePage, href, Navigation, OverviewLinks, Records } from "./pages.jsx";
 import Trend from "./Trend.jsx";
 import { csv } from "./trend";
 import { Download, Printer, CalendarDays, Check, Undo2 } from "lucide-react";
@@ -292,7 +286,10 @@ function App() {
     set(null);
     warn("");
     const load = (p) => api("readings?day=" + day + "&period=" + p);
-    Promise.all([load(period), period === "daily" ? load("mtd") : null])
+    Promise.all([
+      load(period),
+      period === "daily" && section === "overview" ? load("mtd") : null,
+    ])
       .then(([r, m]) => {
         if (active) {
           set(r);
@@ -303,7 +300,7 @@ function App() {
     return () => {
       active = false;
     };
-  }, [day, period, user, version]);
+  }, [day, period, user, version, section]);
   useEffect(() => {
     edit(null);
   }, [section, day, period]);
@@ -481,7 +478,7 @@ function App() {
                   {period !== "daily" && " – " + format(report.finish)}
                 </p>
               )}
-              {section !== "history" && (
+              {section === "overview" && (
                 <>
                   <section className="stats">
                     {[
@@ -513,11 +510,17 @@ function App() {
                     ))}
                   </section>
 
-                  <Trend report={month} open={openDay} />
+                  <Trend report={month || report} open={openDay} />
                 </>
               )}
               {section === "overview" && <OverviewLinks {...page} />}
-              {section === "reports" && <Breakdown report={report} {...page} />}
+              {section === "reports" && (
+                <ReportView
+                  key={report.start + period + report.finish}
+                  report={report}
+                  {...page}
+                />
+              )}
               {section === "history" && (
                 <section id="history" className="panel log">
                   <div className="row">
