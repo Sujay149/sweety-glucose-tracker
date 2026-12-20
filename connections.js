@@ -65,7 +65,7 @@ connections.put("/practice", doctor, async (req, res) => {
   if (
     typeof listed !== "boolean" ||
     typeof specialization !== "string" ||
-    specialization.trim().length < 2 ||
+    ((listed || specialization.trim()) && specialization.trim().length < 2) ||
     specialization.length > 80 ||
     typeof clinic !== "string" ||
     clinic.length > 100 ||
@@ -100,8 +100,8 @@ connections.get("/doctors", patient, async (req, res) => {
   const { rows } = await db.query(
     `SELECT id,name,specialization,clinic,bio,registration_number AS registration
 FROM users WHERE role='doctor' AND verification='verified' AND listed AND doctor_code IS NOT NULL
-AND (strpos(lower(name),lower($1))>0 OR strpos(lower(specialization),lower($1))>0)
-AND strpos(lower(specialization),lower($2))>0
+AND (strpos(lower(name),lower($1))>0 OR strpos(lower(coalesce(specialization,'')),lower($1))>0)
+AND strpos(lower(coalesce(specialization,'')),lower($2))>0
 ORDER BY lower(name),id LIMIT 13 OFFSET $3`,
     [q.trim(), specialization.trim(), (+page - 1) * 12],
   );

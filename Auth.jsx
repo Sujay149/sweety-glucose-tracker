@@ -153,7 +153,7 @@ export default function Auth({ api, logo, setUser, expired }) {
           <p>
             {signup
               ? role === "doctor"
-                ? "Your account activates immediately. Patients choose whether to share reports."
+                ? "Signed-in patients will see your name, specialization and registration number. You can hide your profile after signup."
                 : "Your journal starts private. Choose a doctor later in My doctor."
               : expired
                 ? "Your session expired. Log in to continue."

@@ -141,7 +141,7 @@ test("doctor signup requires registration and blocks arbitrary roles", async () 
 test("reminder endpoint requires the scheduler credential", async () => {
   await request(app).get("/api/cron/reminders").expect(401);
 });
-test("directory requires an active account and opt-in, protects private fields and supports direct requests", async (t) => {
+test("directory lists active doctors by default, protects private fields and supports direct requests", async (t) => {
   const { agent: p } = await account(t);
   const { agent: d, id } = await account(t, "doctor");
   const specialization = "Endocrinology " + id;
@@ -160,11 +160,22 @@ test("directory requires an active account and opt-in, protects private fields a
     ).body.doctors;
   const send = (consent = true) =>
     p.post("/api/connection").send({ doctorId: id, consent });
+  assert.equal((await d.get("/api/practice")).body.listed, true);
+  const byName = async () =>
+    (await p.get("/api/doctors?q=Test").expect(200)).body.doctors.some(
+      (row) => row.id === id,
+    );
+  assert.ok(await byName());
   await d.get("/api/doctors").expect(403);
   await p.put("/api/practice").send(profile).expect(403);
   await db.query("UPDATE users SET verification='rejected' WHERE id=$1", [id]);
+  assert.equal(await byName(), false);
   await d.put("/api/practice").send(profile).expect(403);
   await db.query("UPDATE users SET verification='verified' WHERE id=$1", [id]);
+  await d
+    .put("/api/practice")
+    .send({ specialization: "", listed: false })
+    .expect(200);
   await send().expect(409);
   await d.put("/api/practice").send(profile).expect(200);
   assert.deepEqual(await search("unrelated"), []);

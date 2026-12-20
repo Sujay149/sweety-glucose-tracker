@@ -79,7 +79,6 @@ export function ProfileSettings({ profile, refresh }) {
         <label>
           Specialization
           <input
-            required
             minLength={2}
             maxLength={80}
             name="specialization"
@@ -167,7 +166,7 @@ function Profile({ doctor, demo, close, send, busy, error }) {
         </button>
       </div>
       <h2 id="doctorName">{doctor.name}</h2>
-      <p>{doctor.specialization}</p>
+      <p>{doctor.specialization || "Specialization not provided"}</p>
       {doctor.clinic && (
         <p>
           <MapPin />
@@ -324,7 +323,9 @@ export default function Directory({ demo, send, busy, error, clear }) {
                 <Portrait doctor={d} />
                 <span>
                   <b>{d.name}</b>
-                  <small>{d.specialization}</small>
+                  <small>
+                    {d.specialization || "Specialization not provided"}
+                  </small>
                   {d.clinic && <small>{d.clinic}</small>}
                 </span>
                 <ChevronRight />

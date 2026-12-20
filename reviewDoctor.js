@@ -24,7 +24,7 @@ try {
       );
     const status = action === "approve" ? "verified" : "rejected";
     const result = await db.query(
-      "UPDATE users SET verification=$1 WHERE role='doctor' AND doctor_code=$2 AND verification=$3 RETURNING doctor_code,verification",
+      "UPDATE users SET verification=$1, listed=($1='verified') WHERE role='doctor' AND doctor_code=$2 AND verification=$3 RETURNING doctor_code,verification",
       [
         status,
         code.toUpperCase(),

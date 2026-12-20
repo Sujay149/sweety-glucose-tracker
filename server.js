@@ -114,7 +114,7 @@ app.post(["/api/register", "/api/login"], async (req, res) => {
       );
     user = (
       await db.query(
-        "INSERT INTO users(name,email,hash,role,registration_number,doctor_code,verification,specialization) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING RETURNING id,name,role",
+        "INSERT INTO users(name,email,hash,role,registration_number,doctor_code,verification,specialization,listed) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT DO NOTHING RETURNING id,name,role",
         [
           name.trim(),
           email,
@@ -124,6 +124,7 @@ app.post(["/api/register", "/api/login"], async (req, res) => {
           clinician ? randomBytes(6).toString("hex").toUpperCase() : null,
           clinician ? "verified" : null,
           clinician ? specialty || null : null,
+          clinician,
         ],
       )
     ).rows[0];
