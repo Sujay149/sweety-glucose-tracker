@@ -10,7 +10,32 @@ Each demo login opens a separate 62-day sample journal with three readings today
 
 ![Sweety overview](screens/daily.png)
 
-For the read-only clinician view, choose **Doctor demo** on the login screen, then **Log in**. The sample login is `doctor@example.com` with password `SweetyDoctor42`. Switch between the two assigned synthetic patients, choose a date and compare their daily or monthly reports. New registrations always create patients. Never assign a real account to the public demo doctor.
+For the read-only clinician view, choose **Doctor demo** on the login screen, then **Log in**. The sample login is `doctor@example.com` with password `SweetyDoctor42`. Switch between the two assigned synthetic patients, choose a date and compare their daily or monthly reports. The public demo doctor can only read seeded sample accounts and has no shareable code.
+
+## Doctor signup and patient consent
+
+**New patients start with no doctor.** They can use the journal without sharing it.
+
+1. Choose Sign up → Doctor and enter a name, email, password and medical registration number. The new account receives a random 12-character code. Review is pending.
+2. A trusted operator checks the applicant’s identity and professional registration independently, then approves or rejects the code. Sweety does not contact a licensing registry or automatically verify qualifications.
+3. The approved doctor shares the code privately. A patient opens **My doctor**, enters the code, checks the name and selects **Send request**. This shares their name, not their readings.
+4. The doctor accepts or declines the pending request. Acceptance grants read-only access to past and future reports for that patient. The doctor can search assigned patients by name.
+5. The patient can cancel a pending request, clear a declined request or disconnect at any time. Only one connection is allowed. Disconnecting blocks subsequent API reads immediately. Open dashboards refresh on focus or within 15 seconds while visible. Previously seen data cannot be recalled.
+
+[Doctor signup](screens/signup-doctor.png) · [Requests](screens/requests.png) · [Connected patient](screens/connected.png)
+
+### Operator review
+
+Run these commands only as the database operator. Replace CODE with the doctor code. Use synthetic accounts for evaluation. Public demo logins cannot perform reviews.
+
+| Action | Local database | Linked Vercel production database |
+| --- | --- | --- |
+| List applications | `npm run doctors -- list` | `npm run doctors:live -- list` |
+| Approve after review | `npm run doctors -- approve CODE` | `npm run doctors:live -- approve CODE` |
+| Reject pending application | `npm run doctors -- reject CODE` | `npm run doctors:live -- reject CODE` |
+| Suspend verified doctor | `npm run doctors -- suspend CODE` | `npm run doctors:live -- suspend CODE` |
+
+The live commands require the Vercel CLI authenticated and linked to the correct project. In Docker use `docker compose exec app node reviewDoctor.js list` or replace list with the action and code. Do not publish review output.
 
 ## Assignment checklist
 
@@ -101,6 +126,14 @@ Cached reports use a five-minute expiry on each patient's hash. A write advances
 ```mermaid
 erDiagram
     users ||--o{ readings : owns
+    users ||--o{ doctor_links : clinician
+    users ||--o| doctor_links : patient
+    doctor_links {
+        int id PK
+        int doctor FK
+        int patient FK,UK
+        text status
+    }
     users ||--o{ assignments : doctor
     users ||--o{ assignments : patient
     assignments {
@@ -113,6 +146,9 @@ erDiagram
         text email UK
         text hash
         text role
+        text registration_number
+        text doctor_code UK
+        text verification
         bigint report_version
         timestamptz demo_expires_at
     }
@@ -147,7 +183,9 @@ Send JSON and retain the session cookie after registration or login. Protected r
 | PUT | `/api/readings/:id` | Replace the day, slot and value |
 | DELETE | `/api/readings/:id` | Delete an owned reading |
 
-Doctors use GET /api/patients to list assignments, then add `patient=<id>` to GET /api/readings. Doctor writes and unassigned reads return 403. Assignments are managed by trusted database operators through the assignments table.
+Doctors use GET /api/patients to list assignments, then add `patient=<id>` to GET /api/readings. Doctor writes and unassigned reads return 403. The assignments table is reserved for the two seeded examples. Personal connections use doctor_links and are checked before every report lookup.
+
+Registration accepts role patient (default) or doctor, with registration required for doctors. Patients preview a verified code with POST /api/lookup, submit code and consent=true to POST /api/connection and check GET /api/connection. DELETE /api/connection/:id cancels or revokes the link. Doctors use GET /api/practice and POST /api/requests/:id with decision accepted or declined.
 
 GET /api/readings without a day returns newest days first. Page defaults to 1 and limit to 20 (maximum 100). The response includes readings and pagination with page, limit, total and pages. For a dated report, pagination is optional and summary statistics always cover the full range. The UI filters the entire selected period before displaying pages of 20.
 
@@ -186,5 +224,3 @@ Slot IDs are 0 for morning fasting, 1 after breakfast, 2 after lunch and 3 after
 - Demo sessions use temporary owners. Logout removes them immediately. Abandoned demo journals expire after nine hours and are cleaned up on a later demo login.
 - Passwords use bcrypt cost 12. Session cookies last eight hours and use HttpOnly, SameSite Strict and Secure on Vercel. Failed authentication attempts are limited in memory per server instance.
 - With more time I would add shared rate limiting across instances, automated browser checks in CI and backup recovery tests. This assignment is for synthetic data and would need a privacy and security review before real patient use.
-
-
