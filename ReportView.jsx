@@ -197,6 +197,19 @@ export default function ReportView({ report, period, day }) {
           title={daily ? "Blood sugar by time slot" : "Average by time slot"}
           items={means}
         />
+        {daily && (
+          <section className="panel dailyList">
+            <h2>Daily readings</h2>
+            <ul>
+              {report.readings.map((r) => (
+                <li key={r.id}>
+                  {slots[r.slot]}
+                  <b>{r.value} mg/dL</b>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </div>
   );

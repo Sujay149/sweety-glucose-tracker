@@ -177,7 +177,7 @@ export default function Auth({ api, logo, setUser, expired }) {
                 <dt>Password</dt>
                 <dd>{demo.password}</dd>
               </dl>
-              <p>Shared account · Use sample data only.</p>
+              <p>A fresh sample journal opens each time you log in.</p>
             </section>
           )}
           {signup && (
