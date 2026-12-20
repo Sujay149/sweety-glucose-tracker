@@ -252,6 +252,12 @@ export default function Directory({ demo, send, busy, error, clear }) {
         <h2>Find a doctor</h2>
         <small>{demo ? "Sample profiles" : "Doctor profiles"}</small>
       </div>
+      {!demo && (
+        <p>
+          Doctor accounts activate automatically. Sweety does not verify
+          credentials. Use sample data only.
+        </p>
+      )}
       <div className="directorySearch">
         <label>
           <Search />

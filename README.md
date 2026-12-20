@@ -10,7 +10,7 @@ Each demo login opens a separate 62-day sample journal with three readings today
 
 ![Sweety overview](screens/daily.png)
 
-For the read-only clinician view, choose **Doctor demo** on the login screen, then **Log in**. The sample login is `doctor@example.com` with password `SweetyDoctor42`. Switch between the two assigned synthetic patients, choose a date and compare their daily or monthly reports. The public demo doctor can only read seeded sample accounts and has no shareable code.
+For the read-only clinician view, choose **Doctor demo** on the login screen. The credentials fill automatically. Use **Fill demo details** to restore them if needed, then select **Log in**. The sample login is `doctor@example.com` with password `SweetyDoctor42`. Switch between the two assigned synthetic patients, choose a date and compare their daily or monthly reports. The public demo doctor can only read seeded sample accounts and has no shareable code.
 
 ## Doctor signup and patient consent
 
@@ -20,7 +20,7 @@ For the read-only clinician view, choose **Doctor demo** on the login screen, th
 2. Credentials are self-reported. Sweety does not verify identity or licensing. Confirm the doctor independently before sharing. Use synthetic data for this assignment. The internal status `verified` means account active only.
 3. New doctors appear automatically in **Find a doctor**. They can hide their profile in practice settings. Profiles without a specialization still appear in name searches. Patients open **My doctor**, search by name or specialization, review the clinic, bio and registration number, then select **Send request**. The directory hides email addresses and codes. Unlisted doctors can still share their code privately for **Find by code**. Either request shares only the patient's name until acceptance. The patient demo previews fictional profiles and cannot send requests.
 4. The doctor accepts or declines the pending request. Acceptance grants read-only access to past and future reports for that patient. The doctor can search assigned patients by name.
-5. The patient can cancel a pending request, clear a declined request or disconnect at any time. Only one connection is allowed. Disconnecting blocks subsequent API reads immediately. Open dashboards refresh on focus or within 15 seconds while visible. Previously seen data cannot be recalled.
+5. The patient can cancel a pending request, clear a declined request or disconnect at any time. Only one connection is allowed. Disconnecting blocks subsequent API reads immediately. The doctor dashboard checks assignments and report revisions on focus and every 15 seconds while visible. It reloads the selected report after a journal change. Previously seen data cannot be recalled.
 
 [Search](screens/directory.png) · [Profile](screens/profile.png) · [Doctor signup](screens/signup-doctor.png) · [Requests](screens/requests.png) · [Connected patient](screens/connected.png)
 
@@ -37,7 +37,7 @@ Run these commands only as the database operator. Replace CODE with the doctor c
 | Reject pending application | `npm run doctors -- reject CODE` | `npm run doctors:live -- reject CODE` |
 | Suspend active doctor | `npm run doctors -- suspend CODE` | `npm run doctors:live -- suspend CODE` |
 
-The live commands require the Vercel CLI authenticated and linked to the correct project. In Docker use `docker compose exec app node reviewDoctor.js list` or replace list with the action and code. Do not publish review output.
+The live commands require the Vercel CLI authenticated and linked to the correct project. Set `DATABASE_URL_UNPOOLED` in Vercel production to the direct Neon connection URL for these commands. Leave it blank for local development. In Docker use `docker compose exec app node reviewDoctor.js list` or replace list with the action and code. Do not publish review output.
 
 ## Assignment checklist
 
@@ -121,7 +121,7 @@ The Redis integration assertion runs when REDIS_URL is configured. Use a dedicat
 | Cache and jobs | Redis, ioredis and BullMQ | `reportCache.js`, `reminders.js`, `worker.js` |
 | Hosting | Vercel and Neon PostgreSQL | `api/index.js`, `vercel.json` |
 
-Vercel serves the Vite build and routes API requests to Express. Production uses a pooled Neon `DATABASE_URL` and a private `SESSION_SECRET`. Local and hosted databases are independent. Production also uses REDIS_URL and CRON_SECRET. Vercel Cron calls the protected reminder route daily at 15:00 UTC. It runs a bounded BullMQ worker with one job ID per India calendar day. Completed jobs are retained for seven runs to avoid duplicate reminders. Logs include internal patient IDs and unfilled slot counts only. The schedule uses India time for all patients.
+Vercel serves the Vite build and routes API requests to Express. Production uses a pooled Neon `DATABASE_URL` and a private `SESSION_SECRET`. Local and hosted databases are independent. Production also uses REDIS_URL and CRON_SECRET. Vercel Cron calls the protected reminder route daily at 15:00 UTC. It runs a bounded BullMQ worker with one job ID per India calendar day. Completed jobs are retained for seven runs to avoid duplicate reminders. The reminder scan skips seeded accounts and temporary demo journals. Logs include internal patient IDs and unfilled slot counts only. The schedule uses India time for all patients.
 
 Cached reports use a five-minute expiry on each patient's hash. A write advances the PostgreSQL report revision atomically and deletes the Redis key. The revision prevents stale entries from being reused if deletion fails. Cache errors fall back to PostgreSQL. Doctor assignment checks run before cache lookup.
 
@@ -151,6 +151,10 @@ erDiagram
         text registration_number
         text doctor_code UK
         text verification
+        text specialization
+        text clinic
+        text bio
+        boolean listed
         bigint report_version
         timestamptz demo_expires_at
     }
