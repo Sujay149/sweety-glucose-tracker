@@ -1,10 +1,17 @@
 import React, { useState, useEffect } from "react";
-import { House, History, ChartPie, ChevronRight } from "lucide-react";
+import {
+  House,
+  History,
+  ChartPie,
+  ChevronRight,
+  Stethoscope,
+} from "lucide-react";
 import { dateError, today } from "./shared";
 const pages = {
   overview: ["Overview", House],
   history: ["History", History],
   reports: ["Reports", ChartPie],
+  doctor: ["My doctor", Stethoscope],
 };
 function current() {
   const [name, query] = location.hash.slice(2).split("?");
@@ -61,6 +68,11 @@ export function OverviewLinks({ day, period }) {
       <a href={href("history", day, period)}>
         <History />
         Reading history
+        <ChevronRight />
+      </a>
+      <a href={href("doctor", day, period)}>
+        <Stethoscope />
+        My doctor
         <ChevronRight />
       </a>
       <a href={href("reports", day, period)}>

@@ -104,6 +104,7 @@ export default function Auth({ api, logo, setUser, expired }) {
   const demo = doctor
     ? { email: "doctor@example.com", password: "SweetyDoctor42" }
     : patientDemo;
+  const [role, setRole] = useState("patient");
   const [signup, toggle] = useState(false),
     [visible, reveal] = useState(false),
     [busy, saving] = useState(false),
@@ -151,7 +152,9 @@ export default function Auth({ api, logo, setUser, expired }) {
           <h1 id="authTitle">{signup ? "Create account" : "Welcome back"}</h1>
           <p>
             {signup
-              ? "Start your personal glucose journal."
+              ? role === "doctor"
+                ? "Your registration will be reviewed before you can view patient reports."
+                : "Your journal starts private. Choose a doctor later in My doctor."
               : expired
                 ? "Your session expired. Log in to continue."
                 : "Log in to your glucose journal."}
@@ -206,6 +209,39 @@ export default function Auth({ api, logo, setUser, expired }) {
                   : "A fresh sample journal opens each time you log in."}
               </p>
             </section>
+          )}
+          {signup && (
+            <div className="rolePicker">
+              <input type="hidden" name="role" value={role} />
+              {["patient", "doctor"].map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  aria-pressed={role === r}
+                  onClick={() => {
+                    setRole(r);
+                    warn("");
+                  }}
+                >
+                  {r === "patient" ? "Patient" : "Doctor"}
+                </button>
+              ))}
+            </div>
+          )}
+          {signup && role === "doctor" && (
+            <label>
+              Medical registration number
+              <span>
+                <UserRound />
+                <input
+                  name="registration"
+                  placeholder="Registration number"
+                  minLength={3}
+                  maxLength={64}
+                  required
+                />
+              </span>
+            </label>
           )}
           {signup && (
             <label>
@@ -270,6 +306,7 @@ export default function Auth({ api, logo, setUser, expired }) {
               disabled={busy}
               onClick={() => {
                 toggle(!signup);
+                setRole("patient");
                 warn("");
                 reveal(false);
               }}

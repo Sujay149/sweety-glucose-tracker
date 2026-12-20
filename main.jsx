@@ -1,3 +1,4 @@
+import MyDoctor from "./MyDoctor.jsx";
 import Doctor from "./Doctor.jsx";
 import { api, format } from "./client";
 import Overview from "./Overview";
@@ -67,7 +68,7 @@ function App() {
       .catch(() => setUser(null));
   }, []);
   useEffect(() => {
-    if (!user || user.role === "doctor") return;
+    if (!user || user.role === "doctor" || section === "doctor") return;
     let active = true;
     set(null);
     warn("");
@@ -151,166 +152,171 @@ function App() {
           </button>
         </div>
       </header>
-      <main className={section}>
-        <section className="hero">
-          {section === "overview" ? (
-            <div className="welcome">
-              <p>
-                Good{" "}
-                {hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"} 👋
-              </p>
-              <h1>{user.name}</h1>
-            </div>
-          ) : (
-            <h1>{section === "history" ? "History" : "Reports"}</h1>
-          )}
-          <div className="tools">
-            <button
-              disabled={!report?.count}
-              onClick={() => {
-                const a = document.createElement("a");
-                a.href =
-                  "data:text/csv;charset=utf-8," +
-                  encodeURIComponent(csv(report, slots));
-                a.download =
-                  "sweety-" + report.start + "-" + report.finish + ".csv";
-                a.click();
-              }}
-            >
-              <Download />
-              Export CSV
-            </button>
-            <button
-              title="Print report"
-              aria-label="Print report"
-              onClick={() => window.print()}
-            >
-              <Printer />
-            </button>
-            <button
-              className="primary"
-              disabled={!report}
-              aria-label={freeSlot < 0 ? "View full day" : "Add reading"}
-              onClick={() =>
-                freeSlot < 0
-                  ? openDay(target)
-                  : edit({ day: target, slot: freeSlot })
-              }
-            >
-              {freeSlot < 0 ? (
-                <>
-                  <Check />
-                  Day complete
-                </>
-              ) : (
-                <>
-                  <Plus />
-                  Add reading
-                </>
-              )}
-            </button>
-          </div>
-        </section>
-        {report && freeSlot < 0 && (
-          <p className="fullDay" role="status">
-            All 4 slots are filled for {format(target)}.{" "}
-            <button onClick={() => openDay(target)}>View readings</button> or
-            choose another date.
-          </p>
-        )}
-        {section === "history" ? (
-          <HistoryPage
-            report={report}
-            {...page}
-            select={select}
-            choose={openDay}
-            format={format}
-            edit={edit}
-            remove={remove}
-          />
-        ) : (
-          <nav aria-label="Report period">
-            <div>
-              {Object.entries({
-                daily: "Daily",
-                mtd: "Month to date",
-                previous: "Previous month",
-              }).map(([key, title]) => (
-                <button
-                  key={key}
-                  aria-pressed={period === key}
-                  onClick={() => select(key)}
-                >
-                  {title}
-                </button>
-              ))}
-            </div>
-            <div>
-              {day !== today() && (
-                <button onClick={() => date(today())}>Today</button>
-              )}
-              <button aria-label="Previous day" onClick={() => shift(-1)}>
-                <ChevronLeft />
-              </button>
-              <label className="date">
-                <CalendarDays />
-                {format(day)}
-                <input
-                  aria-label="Selected date"
-                  type="date"
-                  value={day}
-                  max={today()}
-                  onChange={(e) => {
-                    if (e.target.value && e.target.validity.valid)
-                      date(e.target.value);
-                  }}
-                />
-              </label>
-              <button
-                aria-label="Next day"
-                disabled={day >= today()}
-                onClick={() => shift(1)}
-              >
-                <ChevronRight />
-              </button>
-            </div>
-          </nav>
-        )}
-        {error && (
-          <p role="alert">
-            {error}
-            <button onClick={() => refresh((v) => v + 1)}>Retry</button>
-          </p>
-        )}
-        {!report && !error && <p role="status">Loading readings…</p>}
-        {report && section !== "history" && (
-          <>
-            <div className={"workspace " + period}>
-              {section === "reports" && (
-                <p className="range">
-                  {format(report.start)}
-                  {period !== "daily" && " – " + format(report.finish)}
+      {section === "doctor" ? (
+        <MyDoctor demo={user.demo} />
+      ) : (
+        <main className={section}>
+          <section className="hero">
+            {section === "overview" ? (
+              <div className="welcome">
+                <p>
+                  Good{" "}
+                  {hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"}{" "}
+                  👋
                 </p>
-              )}
-              {section === "overview" && (
-                <Overview
-                  report={report}
-                  month={month}
-                  openDay={openDay}
-                  page={page}
-                />
-              )}
-              {section === "reports" && (
-                <ReportView
-                  key={report.start + period + report.finish}
-                  report={report}
-                  {...page}
-                />
-              )}
+                <h1>{user.name}</h1>
+              </div>
+            ) : (
+              <h1>{section === "history" ? "History" : "Reports"}</h1>
+            )}
+            <div className="tools">
+              <button
+                disabled={!report?.count}
+                onClick={() => {
+                  const a = document.createElement("a");
+                  a.href =
+                    "data:text/csv;charset=utf-8," +
+                    encodeURIComponent(csv(report, slots));
+                  a.download =
+                    "sweety-" + report.start + "-" + report.finish + ".csv";
+                  a.click();
+                }}
+              >
+                <Download />
+                Export CSV
+              </button>
+              <button
+                title="Print report"
+                aria-label="Print report"
+                onClick={() => window.print()}
+              >
+                <Printer />
+              </button>
+              <button
+                className="primary"
+                disabled={!report}
+                aria-label={freeSlot < 0 ? "View full day" : "Add reading"}
+                onClick={() =>
+                  freeSlot < 0
+                    ? openDay(target)
+                    : edit({ day: target, slot: freeSlot })
+                }
+              >
+                {freeSlot < 0 ? (
+                  <>
+                    <Check />
+                    Day complete
+                  </>
+                ) : (
+                  <>
+                    <Plus />
+                    Add reading
+                  </>
+                )}
+              </button>
             </div>
-          </>
-        )}
-      </main>
+          </section>
+          {report && freeSlot < 0 && (
+            <p className="fullDay" role="status">
+              All 4 slots are filled for {format(target)}.{" "}
+              <button onClick={() => openDay(target)}>View readings</button> or
+              choose another date.
+            </p>
+          )}
+          {section === "history" ? (
+            <HistoryPage
+              report={report}
+              {...page}
+              select={select}
+              choose={openDay}
+              format={format}
+              edit={edit}
+              remove={remove}
+            />
+          ) : (
+            <nav aria-label="Report period">
+              <div>
+                {Object.entries({
+                  daily: "Daily",
+                  mtd: "Month to date",
+                  previous: "Previous month",
+                }).map(([key, title]) => (
+                  <button
+                    key={key}
+                    aria-pressed={period === key}
+                    onClick={() => select(key)}
+                  >
+                    {title}
+                  </button>
+                ))}
+              </div>
+              <div>
+                {day !== today() && (
+                  <button onClick={() => date(today())}>Today</button>
+                )}
+                <button aria-label="Previous day" onClick={() => shift(-1)}>
+                  <ChevronLeft />
+                </button>
+                <label className="date">
+                  <CalendarDays />
+                  {format(day)}
+                  <input
+                    aria-label="Selected date"
+                    type="date"
+                    value={day}
+                    max={today()}
+                    onChange={(e) => {
+                      if (e.target.value && e.target.validity.valid)
+                        date(e.target.value);
+                    }}
+                  />
+                </label>
+                <button
+                  aria-label="Next day"
+                  disabled={day >= today()}
+                  onClick={() => shift(1)}
+                >
+                  <ChevronRight />
+                </button>
+              </div>
+            </nav>
+          )}
+          {error && (
+            <p role="alert">
+              {error}
+              <button onClick={() => refresh((v) => v + 1)}>Retry</button>
+            </p>
+          )}
+          {!report && !error && <p role="status">Loading readings…</p>}
+          {report && section !== "history" && (
+            <>
+              <div className={"workspace " + period}>
+                {section === "reports" && (
+                  <p className="range">
+                    {format(report.start)}
+                    {period !== "daily" && " – " + format(report.finish)}
+                  </p>
+                )}
+                {section === "overview" && (
+                  <Overview
+                    report={report}
+                    month={month}
+                    openDay={openDay}
+                    page={page}
+                  />
+                )}
+                {section === "reports" && (
+                  <ReportView
+                    key={report.start + period + report.finish}
+                    report={report}
+                    {...page}
+                  />
+                )}
+              </div>
+            </>
+          )}
+        </main>
+      )}
 
       {pendingDelete && (
         <DeleteReading

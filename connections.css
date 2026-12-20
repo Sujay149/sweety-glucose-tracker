@@ -1,0 +1,124 @@
+.rolePicker,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rolePicker {
+  padding: 4px;
+  border-radius: 50px;
+  background: #eef2f5;
+}
+.rolePicker button {
+  margin: 0;
+}
+.rolePicker button[aria-pressed="true"] {
+  background: #101112;
+  color: white;
+}
+.careGrid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 24px;
+  margin-top: 28px;
+  align-items: start;
+}
+.care .panel,
+.practice {
+  padding: 30px;
+}
+.care .panel h2,
+.practice h3 {
+  margin-top: 18px;
+}
+.care .panel p,
+.practice p {
+  line-height: 1.55;
+  margin: 12px 0;
+}
+.care .panel b {
+  display: inline-block;
+  border-radius: 34px;
+  padding: 8px 14px;
+  background: #e5eff9;
+  font-weight: 450;
+}
+.care form {
+  width: 100%;
+  padding: 0;
+}
+.care form input {
+  font-size: 16px;
+}
+.care .hero button,
+.patientSearch {
+  background: white;
+}
+.care .danger {
+  background: #b53025;
+  color: white;
+}
+.practice,
+.patientSearch {
+  margin-top: 22px;
+}
+.practice .row {
+  flex-wrap: wrap;
+}
+.practice .row span,
+.care h2 {
+  overflow-wrap: anywhere;
+}
+.patientSearch {
+  padding: 14px 20px;
+  width: min(100%, 420px);
+  font-size: 16px;
+}
+@media (max-width: 900px) {
+  .careGrid {
+    grid-template-columns: 1fr;
+  }
+  .care .panel,
+  .practice {
+    padding: 20px;
+  }
+  .care .hero {
+    flex-direction: row;
+    align-items: center;
+  }
+  .dock a {
+    padding: 11px 13px;
+  }
+}
+@media (max-width: 740px) {
+  .dock a {
+    padding: 0;
+    min-width: 0;
+    flex: 1;
+  }
+  .practice .actions {
+    gap: 3px;
+  }
+  .practice .primary {
+    padding: 11px 15px;
+  }
+  .careGrid {
+    margin-top: 15px;
+  }
+  .care .actions button {
+    font-size: 13px;
+  }
+  .auth .rolePicker button {
+    padding: 8px;
+  }
+}
+@media (min-width: 901px) {
+  .overview .links {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (min-width: 741px) and (max-width: 900px) {
+  .overview .links a:last-child {
+    grid-column: 1/-1;
+  }
+}
