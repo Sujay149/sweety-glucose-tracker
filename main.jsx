@@ -9,6 +9,7 @@ import { Download, Printer, CalendarDays, Check, Undo2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Trash2,
   Minus,
   CheckCircle2,
   Droplet,
@@ -44,6 +45,89 @@ const logo = (
     Sweety
   </strong>
 );
+function DeleteReading({ reading, close, done }) {
+  const ref = React.useRef();
+  const [busy, saving] = useState(false);
+  const [error, warn] = useState("");
+  React.useLayoutEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    dialog.querySelector(".keep").focus();
+    return () => dialog.close();
+  }, []);
+  async function submit() {
+    if (busy) return;
+    saving(true);
+    warn("");
+    try {
+      await api("readings/" + reading.id, undefined, "DELETE");
+      done();
+    } catch (e) {
+      warn(e.message);
+      saving(false);
+    }
+  }
+  return (
+    <dialog
+      className="readingEditor deleteReading"
+      ref={ref}
+      aria-labelledby="deleteTitle"
+      aria-describedby="deleteDetails undoHint"
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) close();
+      }}
+    >
+      <form onSubmit={(e) => e.preventDefault()}>
+        <div className="row">
+          <i className="trashIcon">
+            <Trash2 />
+          </i>
+          <button
+            type="button"
+            aria-label="Close"
+            disabled={busy}
+            className="round"
+            onClick={close}
+          >
+            <X />
+          </button>
+        </div>
+        <h2 id="deleteTitle">Delete reading?</h2>
+        <div id="deleteDetails">
+          <Badge slot={reading.slot} />
+          <span>
+            {slots[reading.slot]}
+            <small>{format(reading.day)}</small>
+          </span>
+          <b>
+            {reading.value} <small>mg/dL</small>
+          </b>
+        </div>
+        <p id="undoHint">You’ll have 10 seconds to undo this deletion.</p>
+        <p role="alert">{error}</p>
+        <div className="editorActions">
+          <button
+            className="keep"
+            type="button"
+            disabled={busy}
+            onClick={close}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="primary"
+            disabled={busy}
+            onClick={submit}
+          >
+            {busy ? "Deleting…" : "Delete reading"}
+          </button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
 function Editor({ item, close, done }) {
   const [busy, saving] = useState(false);
   const ref = React.useRef();
@@ -266,6 +350,7 @@ function App() {
   function openDay(d) {
     location.hash = href("history", d, "daily");
   }
+  const [pendingDelete, remove] = useState(null);
   const [month, setMonth] = useState(null),
     [notice, notify] = useState(null),
     [expired, expire] = useState(false);
@@ -275,6 +360,7 @@ function App() {
       setUser(null);
       set(null);
       edit(null);
+      remove(null);
       notify(null);
       setMonth(null);
     };
@@ -319,6 +405,7 @@ function App() {
   }, [day, period, user, version, section]);
   useEffect(() => {
     edit(null);
+    remove(null);
   }, [section, day, period]);
   if (user === undefined) return null;
   if (!user)
@@ -337,17 +424,6 @@ function App() {
     const d = new Date(day + "T12:00");
     d.setDate(d.getDate() + n);
     date(today(d));
-  }
-  async function remove(r) {
-    if (!confirm("Delete " + slots[r.slot] + " on " + format(r.day) + "?"))
-      return;
-    try {
-      await api("readings/" + r.id, undefined, "DELETE");
-      notify({ text: "Reading deleted", undo: r });
-      refresh((v) => v + 1);
-    } catch (e) {
-      warn(e.message);
-    }
   }
   return (
     <>
@@ -556,6 +632,17 @@ function App() {
         )}
       </main>
 
+      {pendingDelete && (
+        <DeleteReading
+          reading={pendingDelete}
+          close={() => remove(null)}
+          done={() => {
+            notify({ text: "Reading deleted", undo: pendingDelete });
+            remove(null);
+            refresh((v) => v + 1);
+          }}
+        />
+      )}
       {notice && (
         <aside role="status">
           <Check />
@@ -586,6 +673,7 @@ function App() {
           close={() => edit(null)}
           done={(d) => {
             edit(null);
+            remove(null);
             notify({ text: item.id ? "Changes saved" : "Reading saved" });
             if (d < report.start || d > report.finish) {
               openDay(d);

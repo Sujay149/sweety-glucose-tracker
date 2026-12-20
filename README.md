@@ -6,6 +6,8 @@ A personal glucose log built with React, Express and PostgreSQL. Choose a date f
 
 [Add reading](screens/add-reading.png) · [Edit reading](screens/edit-reading.png) · [Mobile add](screens/add-mobile.png) · [Mobile edit](screens/edit-mobile.png)
 
+[Delete confirmation](screens/delete-reading.png) · [Mobile delete confirmation](screens/delete-mobile.png)
+
 ## Explore the journal
 
 The editor opens as a centered dialog on desktop and a bottom sheet on phones. Enter a glucose value, use the plus and minus controls for single-unit changes, and select the date and time slot. Cancel or press Escape to discard changes.
@@ -65,6 +67,8 @@ Helmet sets browser security headers. API responses use no-store. Sessions have 
 - Dates use the server's local calendar for future-date validation. The browser and server are assumed to share a time zone. Month to date includes the selected day. Previous month uses the entire preceding calendar month.
 - GET /api/readings accepts day (YYYY-MM-DD) and period (daily, mtd or previous). The average weights each reading equally. The four allowed slot IDs and a unique owner/date/slot constraint enforce the daily limit even under concurrent writes.
 - This is a local assignment demo. Before using real patient data I would add HTTPS with secure cookies, a shared rate-limit store across servers, backups and a privacy review. I would also add automated browser tests and per-user time zones.
+
+
 
 
 

@@ -279,3 +279,85 @@ dialog.readingEditor::backdrop {
     margin-bottom: 5px;
   }
 }
+dialog.deleteReading {
+  width: min(440px, 94vw);
+}
+.trashIcon {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 54px;
+  height: 54px;
+  color: #b83228;
+  background: #fbe3dc;
+}
+.trashIcon svg {
+  width: 25px;
+  height: 25px;
+}
+.deleteReading h2 {
+  margin: 18px 0;
+}
+#deleteDetails {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #f2f5f7;
+  padding: 14px;
+  border-radius: 20px;
+  font-size: 16px;
+}
+#deleteDetails span small {
+  display: block;
+  margin-top: 3px;
+}
+#deleteDetails b {
+  margin-left: auto;
+  font-size: 23px;
+  font-weight: 480;
+  white-space: nowrap;
+}
+#deleteDetails b small {
+  font-size: 13px;
+  font-weight: 400;
+}
+#undoHint {
+  margin-top: 16px;
+  font-size: 15px;
+  color: #525d67;
+}
+.deleteReading .primary {
+  background: #bc362c;
+}
+.deleteReading .primary:hover {
+  background: #9e2a22;
+}
+.deleteReading .keep:focus-visible {
+  outline: 2px solid #5296ee;
+  outline-offset: 2px;
+}
+@media (max-width: 580px) {
+  dialog.deleteReading {
+    width: 100%;
+  }
+  #deleteDetails {
+    gap: 8px;
+    font-size: 14px;
+    padding: 12px;
+  }
+  #deleteDetails b {
+    font-size: 20px;
+  }
+  #undoHint {
+    font-size: 14px;
+  }
+}
+@media (max-width: 360px) {
+  #deleteDetails b small {
+    display: block;
+  }
+  #deleteDetails .badge {
+    width: 34px;
+    height: 34px;
+  }
+}
