@@ -1,9 +1,16 @@
 // @vitest-environment jsdom
 import React from "react";
 import { it, expect, vi, afterEach, beforeAll } from "vitest";
-import { render, screen, cleanup, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  cleanup,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Editor } from "./ReadingDialogs";
+import Doctor from "./Doctor";
 import ReportView from "./ReportView";
 import { api } from "./client";
 vi.mock("./client", async (importOriginal) => ({
@@ -95,4 +102,34 @@ it("lists each recorded slot in the daily report", () => {
     "Morning (fasting)81 mg/dL",
     "After lunch101 mg/dL",
   ]);
+});
+
+it("refreshes an open doctor report on focus when the patient journal changes", async () => {
+  let value = 95;
+  api.mockImplementation(async (path) => {
+    if (path === "practice") return { demo: true };
+    if (path === "patients")
+      return [
+        { id: 1, name: "Test patient", revision: String(value), latest: day },
+      ];
+    if (path.startsWith("readings?"))
+      return {
+        start: day,
+        finish: day,
+        low: value,
+        high: value,
+        average: value.toFixed(1),
+        count: 1,
+        readings: [{ id: 1, day, slot: 0, value }],
+      };
+    throw Error(path);
+  });
+  render(<Doctor />);
+  expect((await screen.findByRole("listitem")).textContent).toContain(
+    "95 mg/dL",
+  );
+  value = 117;
+  fireEvent.focus(window);
+  await screen.findByText("117 mg/dL", { exact: false });
+  expect(screen.getByRole("listitem").textContent).toContain("117 mg/dL");
 });

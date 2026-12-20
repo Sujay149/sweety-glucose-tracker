@@ -178,7 +178,7 @@ app.get("/api/patients", async (req, res) => {
   res.json(
     (
       await db.query(
-        `SELECT u.id,u.name,(SELECT max(day)::text FROM readings WHERE owner=u.id) AS latest FROM (${authorizedPatients}) a JOIN users u ON u.id=a.patient ORDER BY u.name`,
+        `SELECT u.id,u.name,u.report_version AS revision,(SELECT max(day)::text FROM readings WHERE owner=u.id) AS latest FROM (${authorizedPatients}) a JOIN users u ON u.id=a.patient ORDER BY u.name`,
         [req.owner],
       )
     ).rows,

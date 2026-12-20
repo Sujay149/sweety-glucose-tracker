@@ -24,9 +24,11 @@ export default function Doctor({ logo, logout }) {
     };
     const timer = setInterval(update, 15000);
     window.addEventListener("focus", update);
+    document.addEventListener("visibilitychange", update);
     return () => {
       clearInterval(timer);
       window.removeEventListener("focus", update);
+      document.removeEventListener("visibilitychange", update);
     };
   }, []);
   useEffect(() => {
@@ -76,8 +78,12 @@ export default function Doctor({ logo, logout }) {
       row.name.toLowerCase().includes(query.toLowerCase().trim()),
     ) || [];
   const canShow = matches.some((row) => String(row.id) === String(patient));
+  // The assignment poll also tells us when the selected journal changed.
+  const reportRevision = patients?.find(
+    (row) => String(row.id) === String(patient),
+  )?.revision;
   useEffect(() => {
-    if (!patient || !day) return;
+    if (!patient || !day || reportRevision == null) return;
     let active = true;
     warn("");
     set(null);
@@ -91,7 +97,7 @@ export default function Doctor({ logo, logout }) {
     return () => {
       active = false;
     };
-  }, [patient, day, period]);
+  }, [patient, day, period, reportRevision]);
   return (
     <>
       <header>

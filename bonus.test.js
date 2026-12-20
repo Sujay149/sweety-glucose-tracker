@@ -106,10 +106,21 @@ test("auto-approved doctor access requires patient consent and acceptance and en
     .post("/api/requests/" + id)
     .send({ decision: "accepted" })
     .expect(200);
+  const assignments = async () =>
+    (await b.get("/api/patients").expect(200)).body;
+  const [before] = await assignments();
   const reading = (await a.post(path).send({ day, slot: 0, value: 95 })).body
     .id;
   assert.equal((await b.get(url).expect(200)).body.high, 95);
-  assert.equal((await b.get("/api/patients")).body[0].id, patient.id);
+  const [after] = await assignments();
+  assert.equal(after.id, patient.id);
+  assert.notEqual(after.revision, before.revision);
+  await a
+    .put(path + "/" + reading)
+    .send({ day, slot: 0, value: 113 })
+    .expect(200);
+  assert.notEqual((await assignments())[0].revision, after.revision);
+  assert.equal((await b.get(url).expect(200)).body.high, 113);
   await c.get(url).expect(403);
   for (const method of ["post", "put", "delete"])
     await b[method](path + (method === "post" ? "" : "/" + reading))
