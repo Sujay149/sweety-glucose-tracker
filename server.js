@@ -1,3 +1,5 @@
+import { connections, authorizedPatients } from "./connections.js";
+import { randomBytes } from "node:crypto";
 import { invalidate, reportFor } from "./reportCache.js";
 import { demoEmail, demoSession } from "./demo.js";
 import helmet from "helmet";
@@ -91,10 +93,31 @@ app.post(["/api/register", "/api/login"], async (req, res) => {
       return fail(res, "This address is reserved for the demo.", 409);
     if (typeof name !== "string" || !name.trim())
       return fail(res, "Enter your name.");
+    const role = req.body.role ?? "patient";
+    if (!["patient", "doctor"].includes(role))
+      return fail(res, "Choose Patient or Doctor.");
+    const clinician = role === "doctor";
+    const registration =
+      typeof req.body.registration === "string"
+        ? req.body.registration.trim().toUpperCase()
+        : "";
+    if (clinician && !/^[A-Z0-9][A-Z0-9 ./-]{2,63}$/.test(registration))
+      return fail(
+        res,
+        "Enter a valid medical registration number (3–64 characters).",
+      );
     user = (
       await db.query(
-        "INSERT INTO users(name,email,hash) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id,name",
-        [name.trim(), email, await bcrypt.hash(password, 12)],
+        "INSERT INTO users(name,email,hash,role,registration_number,doctor_code,verification) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING RETURNING id,name,role",
+        [
+          name.trim(),
+          email,
+          await bcrypt.hash(password, 12),
+          role,
+          clinician ? registration : null,
+          clinician ? randomBytes(6).toString("hex").toUpperCase() : null,
+          clinician ? "pending" : null,
+        ],
       )
     ).rows[0];
     if (!user) return fail(res, "Email already registered.", 409);
@@ -133,13 +156,14 @@ app.post("/api/logout", async (req, res) => {
     err ? fail(res, "Logout failed", 500) : res.json({}),
   );
 });
+app.use("/api", connections);
 app.get("/api/patients", async (req, res) => {
   if (req.session.user.role !== "doctor")
     return fail(res, "Doctor access required.", 403);
   res.json(
     (
       await db.query(
-        "SELECT u.id,u.name,(SELECT max(day)::text FROM readings WHERE owner=u.id) AS latest FROM assignments a JOIN users u ON u.id=a.patient WHERE a.doctor=$1 ORDER BY u.name",
+        `SELECT u.id,u.name,(SELECT max(day)::text FROM readings WHERE owner=u.id) AS latest FROM (${authorizedPatients}) a JOIN users u ON u.id=a.patient ORDER BY u.name`,
         [req.owner],
       )
     ).rows,
@@ -155,7 +179,7 @@ app.use("/api/readings", async (req, res, next) => {
       !/^\d{1,9}$/.test(patient) ||
       !(
         await db.query(
-          "SELECT 1 FROM assignments WHERE doctor=$1 AND patient=$2",
+          `SELECT 1 FROM (${authorizedPatients}) a WHERE patient=$2`,
           [req.owner, patient],
         )
       ).rowCount

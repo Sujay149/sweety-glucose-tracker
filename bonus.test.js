@@ -8,7 +8,7 @@ after(async () => {
   closeCache();
   await db.end();
 });
-async function account(t) {
+async function account(t, role = "patient") {
   const agent = request.agent(app);
   const details = {
     email: crypto.randomUUID() + "@example.com",
@@ -19,7 +19,12 @@ async function account(t) {
     body: { id },
   } = await agent
     .post("/api/register")
-    .send({ ...details, role: "doctor" })
+    .send({
+      ...details,
+      role,
+      registration: "TEST-" + crypto.randomUUID(),
+      verification: "verified",
+    })
     .expect(200);
   t.after(async () => {
     await agent.post("/api/logout");
@@ -56,31 +61,87 @@ test("paginated rows preserve complete statistics and invalidate reports on writ
   await agent.post(path).send({ day, slot: 2, value: 133 });
   assert.equal((await agent.get(report)).body.high, 133);
 });
-test("only assigned doctors can read patient reports and doctors cannot edit", async (t) => {
+test("verified doctor access requires patient consent and acceptance and ends on disconnect", async (t) => {
   const patient = await account(t),
-    doctor = await account(t);
-  await patient.agent.get("/api/patients").expect(403);
-  await doctor.agent.get("/api/patients").expect(403);
-  await db.query("UPDATE users SET role='doctor' WHERE id=$1", [doctor.id]);
-  await doctor.agent.post("/api/login").send(doctor.details).expect(200);
+    doctor = await account(t, "doctor"),
+    other = await account(t, "doctor");
+  const a = patient.agent,
+    b = doctor.agent,
+    c = other.agent;
   const url = path + "?day=" + day + "&patient=" + patient.id;
-  await doctor.agent.get(url).expect(403);
-  await db.query("INSERT INTO assignments VALUES($1,$2)", [
-    doctor.id,
-    patient.id,
+  assert.equal((await a.get("/api/connection")).body.link, null);
+  await a.get("/api/patients").expect(403);
+  await b.get(url).expect(403);
+  const { code, verification } = (await b.get("/api/practice").expect(200))
+    .body;
+  assert.equal(verification, "pending");
+  assert.match(code, /^[A-F0-9]{12}$/);
+  await a.post("/api/lookup").send({ code }).expect(404);
+  await a.post("/api/connection").send({ code, consent: true }).expect(409);
+  await db.query("UPDATE users SET verification='verified' WHERE id=ANY($1)", [
+    [doctor.id, other.id],
   ]);
-  const {
-    body: { id },
-  } = await patient.agent.post(path).send({ day, slot: 0, value: 95 });
-  assert.equal((await doctor.agent.get(url).expect(200)).body.high, 95);
-  await doctor.agent.post(path).send({ day, value: 99, slot: 1 }).expect(403);
-  await doctor.agent.delete(path + "/" + id).expect(403);
-  await doctor.agent
-    .put(path + "/" + id)
-    .send({ day, value: 101, slot: 1 })
-    .expect(403);
-  await db.query("DELETE FROM assignments WHERE doctor=$1", [doctor.id]);
-  await doctor.agent.get(url).expect(403);
+  await a.post("/api/lookup").send({ code }).expect(200);
+  await a.post("/api/connection").send({ code }).expect(400);
+  const send = async () =>
+    (await a.post("/api/connection").send({ code, consent: true }).expect(201))
+      .body.id;
+  const cancelled = await send();
+  await a.delete("/api/connection/" + cancelled).expect(200);
+  await b
+    .post("/api/requests/" + cancelled)
+    .send({ decision: "accepted" })
+    .expect(409);
+  const rejected = await send();
+  await b
+    .post("/api/requests/" + rejected)
+    .send({ decision: "declined" })
+    .expect(200);
+  assert.equal((await a.get("/api/connection")).body.link.status, "declined");
+  await b.get(url).expect(403);
+  await a.delete("/api/connection/" + rejected).expect(200);
+  const id = await send();
+  await a.post("/api/connection").send({ code, consent: true }).expect(409);
+  await b.get(url).expect(403);
+  await c
+    .post("/api/requests/" + id)
+    .send({ decision: "accepted" })
+    .expect(409);
+  await b
+    .post("/api/requests/" + id)
+    .send({ decision: "accepted" })
+    .expect(200);
+  const reading = (await a.post(path).send({ day, slot: 0, value: 95 })).body
+    .id;
+  assert.equal((await b.get(url).expect(200)).body.high, 95);
+  assert.equal((await b.get("/api/patients")).body[0].id, patient.id);
+  await c.get(url).expect(403);
+  for (const method of ["post", "put", "delete"])
+    await b[method](path + (method === "post" ? "" : "/" + reading))
+      .send({ day, slot: 1, value: 88 })
+      .expect(403);
+  await db.query("UPDATE users SET verification='rejected' WHERE id=$1", [
+    doctor.id,
+  ]);
+  await b.get(url).expect(403);
+  await db.query("UPDATE users SET verification='verified' WHERE id=$1", [
+    doctor.id,
+  ]);
+  await a.delete("/api/connection/" + id).expect(200);
+  await b.get(url).expect(403);
+  assert.deepEqual((await b.get("/api/patients")).body, []);
+});
+test("doctor signup requires registration and blocks arbitrary roles", async () => {
+  for (const role of ["doctor", "admin"])
+    await request(app)
+      .post("/api/register")
+      .send({
+        name: "Test",
+        email: crypto.randomUUID() + "@example.com",
+        password: "testing123",
+        role,
+      })
+      .expect(400);
 });
 test("reminder endpoint requires the scheduler credential", async () => {
   await request(app).get("/api/cron/reminders").expect(401);

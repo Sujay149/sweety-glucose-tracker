@@ -9,6 +9,6 @@ FROM node:22-bookworm-slim
 WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
-COPY package.json db.js server.js shared.js seed.js demo.js reminders.js worker.js reportCache.js ./
+COPY package.json connections.js reviewDoctor.js db.js server.js shared.js seed.js demo.js reminders.js worker.js reportCache.js ./
 USER node
 CMD ["node","server.js"]
