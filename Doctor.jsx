@@ -1,3 +1,4 @@
+import { ProfileSettings } from "./Directory.jsx";
 import React, { useState, useEffect } from "react";
 import { LogOut, Stethoscope, RefreshCw } from "lucide-react";
 import { api, format } from "./client";
@@ -129,6 +130,7 @@ export default function Doctor({ logo, logout }) {
             {profile.verification === "verified" ? (
               <>
                 <p>Verified · Share your code privately with patients.</p>
+                <ProfileSettings profile={profile} refresh={refresh} />
                 <h3>Connection requests ({profile.requests.length})</h3>
                 {profile.requests.map((r) => (
                   <div className="row" key={r.id}>

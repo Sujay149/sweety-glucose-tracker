@@ -54,7 +54,7 @@ function App() {
   }, []);
   useEffect(() => {
     if (!notice) return;
-    const timer = setTimeout(() => notify(null), 10000);
+    const timer = setTimeout(() => notify(null), notice.undo ? 10000 : 2500);
     return () => clearTimeout(timer);
   }, [notice]);
   const [user, setUser] = useState(),

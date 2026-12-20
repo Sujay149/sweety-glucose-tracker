@@ -1,0 +1,164 @@
+.directory {
+  margin-top: 26px;
+  min-width: 0;
+}
+.directorySearch,
+.directoryRows {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 12px;
+  margin: 16px 0;
+}
+.directoryRows {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.directorySearch label,
+.doctorCard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: white;
+  border-radius: 50px;
+  padding: 6px 18px;
+}
+.directorySearch input {
+  font-size: 16px;
+  width: 100%;
+  min-width: 0;
+}
+.doctorCard {
+  border-radius: 22px;
+  padding: 20px;
+  text-align: left;
+  gap: 16px;
+}
+.doctorCard span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.doctorCard b {
+  font-size: 19px;
+  font-weight: 500;
+}
+.doctorCard small {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+}
+.doctorCard i,
+.directoryProfile i {
+  font-style: normal;
+  font-size: 16px;
+  font-weight: 550;
+  overflow: hidden;
+}
+.doctorCard:hover {
+  background: #f9fcff;
+  box-shadow: 0 0 0 2px #bdd3ee;
+}
+dialog.directoryProfile {
+  padding: 26px;
+  overflow-wrap: anywhere;
+}
+.directoryProfile h2 {
+  margin-top: 16px;
+}
+.directoryProfile p {
+  margin: 10px 0;
+  line-height: 1.5;
+  color: #445266;
+}
+.directoryProfile p svg {
+  vertical-align: middle;
+  margin-right: 7px;
+}
+.directoryProfile .bio {
+  color: #16191d;
+  white-space: pre-wrap;
+}
+.directoryProfile .consent {
+  background: #e7eff9;
+  border-radius: 16px;
+  padding: 16px;
+  margin: 20px 0;
+  color: #1d3852;
+}
+.directoryProfile .actions {
+  justify-content: end;
+}
+.directoryProfile p[role="alert"] {
+  color: #aa382a;
+}
+.profileSettings {
+  margin: 18px 0;
+  padding: 16px 18px;
+  background: #f3f6f9;
+  border-radius: 18px;
+}
+.profileSettings summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+.profileSettings form {
+  background: none;
+  padding: 0;
+  width: min(580px, 100%);
+}
+.profileSettings input,
+.profileSettings textarea {
+  background: white;
+  font: inherit;
+}
+.profileSettings textarea {
+  display: block;
+  width: 100%;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  padding: 13px;
+  margin-top: 6px;
+}
+.profileSettings .publish {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 400;
+}
+.profileSettings .publish input {
+  margin: 0;
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+@media (max-width: 740px) {
+  .directorySearch,
+  .directoryRows {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .doctorCard {
+    padding: 16px;
+  }
+  .directoryProfile .actions button {
+    font-size: 14px;
+  }
+  .care:has(.directory) {
+    display: flex;
+    flex-direction: column;
+  }
+  .care .directory {
+    order: 1;
+  }
+  .care .careGrid {
+    order: 2;
+  }
+  .directorySearch label {
+    padding: 4px 13px;
+  }
+  .directory .row small {
+    font-size: 12px;
+  }
+  .directoryProfile .actions {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}

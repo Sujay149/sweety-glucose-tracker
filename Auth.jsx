@@ -243,6 +243,21 @@ export default function Auth({ api, logo, setUser, expired }) {
               </span>
             </label>
           )}
+          {signup && role === "doctor" && (
+            <label>
+              Specialization
+              <span>
+                <UserRound />
+                <input
+                  required
+                  name="specialization"
+                  minLength={2}
+                  maxLength={80}
+                  placeholder="e.g. Endocrinology"
+                />
+              </span>
+            </label>
+          )}
           {signup && (
             <label>
               Full name

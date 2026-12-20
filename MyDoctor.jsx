@@ -1,3 +1,4 @@
+import Directory from "./Directory.jsx";
 import React, { useState, useEffect } from "react";
 import { Stethoscope, RefreshCw, ShieldCheck } from "lucide-react";
 import { api } from "./client";
@@ -79,7 +80,7 @@ export default function MyDoctor({ demo }) {
           ) : link ? (
             <div aria-live="polite">
               <h2>{link.name}</h2>
-              <p>Doctor code · {link.code}</p>
+              <p>{link.specialization}</p>
               <b>
                 {link.verification !== "verified"
                   ? "Access suspended"
@@ -154,8 +155,7 @@ export default function MyDoctor({ demo }) {
             <>
               <h2>No doctor connected</h2>
               <p>
-                Ask your doctor for their code. You can check their name before
-                you share anything.
+                Browse the directory or enter your doctor’s private code.
               </p>
               <form
                 onSubmit={(e) => {
@@ -174,7 +174,7 @@ export default function MyDoctor({ demo }) {
                   />
                 </label>
                 <button className="primary" disabled={busy}>
-                  Find doctor
+                  Find by code
                 </button>
               </form>
             </>
@@ -196,6 +196,15 @@ export default function MyDoctor({ demo }) {
           <p>Cancel a pending request or disconnect here at any time.</p>
         </section>
       </div>
+      {(demo || link === null) && !match && (
+        <Directory
+          demo={demo}
+          send={(doctorId) => act("connection", { doctorId, consent: true })}
+          busy={busy}
+          error={error}
+          clear={() => warn("")}
+        />
+      )}
     </main>
   );
 }
