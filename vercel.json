@@ -1,5 +1,6 @@
 {
-  "framework": "vite",
-  "regions": ["sin1"],
-  "rewrites": [{ "source": "/api/:path*", "destination": "/api" }]
+  "framework":"vite",
+  "regions":["sin1"],
+  "crons":[{"path":"/api/cron/reminders","schedule":"0 15 * * *"}],
+  "rewrites":[{"source":"/api/:path*","destination":"/api"}]
 }

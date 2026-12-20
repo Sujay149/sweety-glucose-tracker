@@ -9,8 +9,9 @@
     "build": "vite build",
     "seed": "node seed.js",
     "db": "node database.js",
-    "test:api": "node --test test.js",
-    "test:ui": "vitest run Editor.test.jsx"
+    "test:api": "node --test --test-concurrency=1 test.js bonus.test.js",
+    "test:ui": "vitest run Editor.test.jsx",
+    "reminders": "node worker.js"
   },
   "keywords": [],
   "author": "",
@@ -19,12 +20,14 @@
   "dependencies": {
     "@fontsource-variable/outfit": "^5.3.1",
     "bcryptjs": "^3.0.3",
+    "bullmq": "^6.9.0",
     "connect-pg-simple": "^10.0.0",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
     "express-session": "^1.19.0",
     "helmet": "^9.0.0",
+    "ioredis": "^6.2.0",
     "lucide-react": "^1.94.0",
     "pg": "^8.23.1",
     "react": "^19.3.1",

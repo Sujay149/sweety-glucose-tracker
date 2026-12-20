@@ -1,3 +1,4 @@
+import { invalidate, reportFor } from "./reportCache.js";
 import { demoEmail, demoSession } from "./demo.js";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
@@ -49,6 +50,15 @@ app.use(
     },
   }),
 );
+app.get("/api/cron/reminders", async (req, res) => {
+  if (
+    !process.env.CRON_SECRET ||
+    req.get("authorization") !== "Bearer " + process.env.CRON_SECRET
+  )
+    return res.sendStatus(401);
+  const { runReminders } = await import("./reminders.js");
+  res.json(await runReminders());
+});
 function fail(res, error, status = 400) {
   return res.status(status).json({ error });
 }
@@ -77,7 +87,7 @@ app.post(["/api/register", "/api/login"], async (req, res) => {
   email = email.trim().toLowerCase();
   let user;
   if (signup) {
-    if (email === demoEmail)
+    if ([demoEmail, "doctor@example.com"].includes(email))
       return fail(res, "This address is reserved for the demo.", 409);
     if (typeof name !== "string" || !name.trim())
       return fail(res, "Enter your name.");
@@ -97,7 +107,12 @@ app.post(["/api/register", "/api/login"], async (req, res) => {
   if (email === demoEmail) user = await demoSession(user.name, req.calendarDay);
   req.session.regenerate((err) => {
     if (err) return fail(res, "Session failed", 500);
-    req.session.user = { id: user.id, name: user.name, demo: !!user.demo };
+    req.session.user = {
+      id: user.id,
+      name: user.name,
+      role: user.role || "patient",
+      demo: !!user.demo,
+    };
     res.json(req.session.user);
   });
 });
@@ -113,20 +128,64 @@ app.post("/api/logout", async (req, res) => {
       "DELETE FROM users WHERE id=$1 AND demo_expires_at IS NOT NULL",
       [req.owner],
     );
+  if (req.session.user.demo) await invalidate(req.owner);
   req.session.destroy((err) =>
     err ? fail(res, "Logout failed", 500) : res.json({}),
   );
 });
+app.get("/api/patients", async (req, res) => {
+  if (req.session.user.role !== "doctor")
+    return fail(res, "Doctor access required.", 403);
+  res.json(
+    (
+      await db.query(
+        "SELECT u.id,u.name,(SELECT max(day)::text FROM readings WHERE owner=u.id) AS latest FROM assignments a JOIN users u ON u.id=a.patient WHERE a.doctor=$1 ORDER BY u.name",
+        [req.owner],
+      )
+    ).rows,
+  );
+});
+app.use("/api/readings", async (req, res, next) => {
+  const patient = req.query.patient;
+  if (req.session.user.role === "doctor") {
+    if (req.method !== "GET")
+      return fail(res, "Doctor access is read-only.", 403);
+    if (
+      typeof patient !== "string" ||
+      !/^\d{1,9}$/.test(patient) ||
+      !(
+        await db.query(
+          "SELECT 1 FROM assignments WHERE doctor=$1 AND patient=$2",
+          [req.owner, patient],
+        )
+      ).rowCount
+    )
+      return fail(res, "Select an assigned patient.", 403);
+    req.owner = Number(patient);
+  } else if (patient !== undefined)
+    return fail(res, "Doctor access required.", 403);
+  next();
+});
+async function mutate(statement, args) {
+  // Commit the write and its cache revision together.
+  const result = await db.query(
+    `WITH changed AS (${statement} RETURNING id,owner)
+UPDATE users SET report_version=report_version+1 FROM changed WHERE users.id=changed.owner RETURNING changed.id`,
+    args,
+  );
+  if (result.rowCount) await invalidate(args[0]);
+  return result;
+}
 app.param("id", (req, res, next, id) =>
   /^[1-9]\d*$/.test(id) && Number(id) <= 2147483647
     ? next()
     : fail(res, "Invalid ID"),
 );
 app.delete("/api/readings/:id", async (req, res) => {
-  const result = await db.query(
-    "DELETE FROM readings WHERE owner=$1 AND id=$2",
-    [req.owner, req.params.id],
-  );
+  const result = await mutate("DELETE FROM readings WHERE owner=$1 AND id=$2", [
+    req.owner,
+    req.params.id,
+  ]);
   return result.rowCount ? res.json({}) : fail(res, "Reading not found.", 404);
 });
 async function save(req, res) {
@@ -152,12 +211,12 @@ async function save(req, res) {
   if (existing.some((r) => r.slot === slot)) return duplicate();
   try {
     const result = id
-      ? await db.query(
-          "UPDATE readings SET day=$2,slot=$3,value=$4 WHERE owner=$1 AND id=$5 RETURNING id",
+      ? await mutate(
+          "UPDATE readings SET day=$2,slot=$3,value=$4 WHERE owner=$1 AND id=$5",
           [...args, id],
         )
-      : await db.query(
-          "INSERT INTO readings(owner,day,slot,value) VALUES($1,$2,$3,$4) RETURNING id",
+      : await mutate(
+          "INSERT INTO readings(owner,day,slot,value) VALUES($1,$2,$3,$4)",
           args,
         );
     return result.rowCount
@@ -172,20 +231,69 @@ app.post("/api/readings", save);
 app.put("/api/readings/:id", save);
 app.get("/api/readings", async (req, res) => {
   const { day, period = "daily" } = req.query;
+  const paged =
+    req.query.page !== undefined ||
+    req.query.limit !== undefined ||
+    day === undefined;
+  const { page = "1", limit = "20" } = req.query;
+  if (
+    ![page, limit].every(
+      (n) => typeof n === "string" && /^[1-9]\d{0,6}$/.test(n),
+    ) ||
+    +limit > 100
+  )
+    return fail(res, "Use a positive page and a limit of 1 to 100.");
+  const offset = (page - 1) * limit;
+  const meta = (count) => ({
+    page: +page,
+    limit: +limit,
+    total: count,
+    pages: Math.ceil(count / limit),
+  });
+  if (day === undefined) {
+    const {
+      rows: [result],
+    } = await db.query(
+      `SELECT count(*)::int AS total,
+ARRAY(SELECT json_build_object('id',id,'day',day,'slot',slot,'value',value) FROM readings WHERE owner=$1 ORDER BY day DESC,slot LIMIT $2 OFFSET $3) AS readings FROM readings WHERE owner=$1`,
+      [req.owner, limit, offset],
+    );
+    return res.json({
+      readings: result.readings,
+      pagination: meta(result.total),
+    });
+  }
   if (dateError(day, req.calendarDay))
     return fail(res, dateError(day, req.calendarDay));
   if (!["daily", "mtd", "previous"].includes(period))
     return fail(res, "Invalid period");
-  const result = await db.query(
-    `WITH dates AS (SELECT $2::date AS selected,date_trunc('month',$2::date::timestamp)::date AS first),
+  const data = await reportFor(
+    req.owner,
+    day,
+    period,
+    async () => {
+      const result = await db.query(
+        `WITH dates AS (SELECT $2::date AS selected,date_trunc('month',$2::date::timestamp)::date AS first),
 bounds AS (SELECT CASE $3 WHEN 'daily' THEN selected WHEN 'mtd' THEN first ELSE (first-interval '1 month')::date END AS start_day,
 CASE WHEN $3='previous' THEN first-1 ELSE selected END AS end_day FROM dates)
 SELECT start_day::text AS start,end_day::text AS finish,count(id)::int AS count,max(value) AS high,min(value) AS low,round(avg(value),1) AS average,
 coalesce(json_agg(json_build_object('id',id,'day',day,'slot',slot,'value',value) ORDER BY day,slot) FILTER(WHERE id IS NOT NULL),'[]') AS readings
 FROM bounds LEFT JOIN readings ON owner=$1 AND day BETWEEN start_day AND end_day GROUP BY start_day,end_day`,
-    [req.owner, day, period],
+        [req.owner, day, period],
+      );
+      return result.rows[0];
+    },
+    res,
   );
-  res.json(result.rows[0]);
+  res.json(
+    paged
+      ? {
+          ...data,
+          readings: data.readings.slice(offset, offset + Number(limit)),
+          pagination: meta(data.count),
+        }
+      : data,
+  );
 });
 app.use(express.static("dist"));
 app.use((err, req, res, next) =>
@@ -200,4 +308,4 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 )
-  app.listen(process.env.PORT || 3000, "127.0.0.1");
+  app.listen(process.env.PORT || 3000, process.env.HOST || "127.0.0.1");

@@ -60,7 +60,11 @@ test("private log and calendar reports", async (t) => {
   );
   await a.delete(path + "/" + id).expect(200);
 });
-after(() => db.end());
+import { closeCache } from "./reportCache.js";
+after(() => {
+  closeCache();
+  return db.end();
+});
 import { series, csv } from "./trend.js";
 const sample = {
   start: "2024-02-27",
