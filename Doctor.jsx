@@ -129,7 +129,7 @@ export default function Doctor({ logo, logout }) {
             </div>
             {profile.verification === "verified" ? (
               <>
-                <p>Verified · Share your code privately with patients.</p>
+                <p>Account active · Share your code privately with patients.</p>
                 <ProfileSettings profile={profile} refresh={refresh} />
                 <h3>Connection requests ({profile.requests.length})</h3>
                 {profile.requests.map((r) => (

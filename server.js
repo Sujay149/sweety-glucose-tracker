@@ -122,12 +122,19 @@ app.post(["/api/register", "/api/login"], async (req, res) => {
           role,
           clinician ? registration : null,
           clinician ? randomBytes(6).toString("hex").toUpperCase() : null,
-          clinician ? "pending" : null,
+          clinician ? "verified" : null,
           clinician ? specialty || null : null,
         ],
       )
     ).rows[0];
-    if (!user) return fail(res, "Email already registered.", 409);
+    if (!user)
+      return fail(
+        res,
+        clinician
+          ? "Email or registration number already registered."
+          : "Email already registered.",
+        409,
+      );
   } else {
     user = (await db.query("SELECT * FROM users WHERE email=$1", [email]))
       .rows[0];

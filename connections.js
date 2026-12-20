@@ -82,7 +82,7 @@ connections.put("/practice", doctor, async (req, res) => {
     [req.owner, specialization.trim(), clinic.trim(), bio.trim(), listed],
   );
   if (!result.rowCount)
-    return fail(res, "Only verified doctors can publish a profile.");
+    return fail(res, "Only active doctors can publish a profile.");
   res.json({ listed });
 });
 connections.get("/doctors", patient, async (req, res) => {
@@ -120,7 +120,7 @@ connections.post("/lookup", patient, limit, async (req, res) => {
   if (!match)
     return fail(
       res,
-      "No verified doctor found. Check the code with your doctor.",
+      "No active doctor found. Check the code with your doctor.",
       404,
     );
   res.json(match);

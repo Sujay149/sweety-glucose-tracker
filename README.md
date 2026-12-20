@@ -16,15 +16,17 @@ For the read-only clinician view, choose **Doctor demo** on the login screen, th
 
 **New patients start with no doctor.** They can use the journal without sharing it.
 
-1. Choose Sign up → Doctor and enter a name, email, password, specialization and medical registration number. The new account receives a random 12-character code. Review is pending.
-2. A trusted operator checks the applicant’s identity and professional registration independently, then approves or rejects the code. Sweety does not contact a licensing registry or automatically verify qualifications.
-3. Approved doctors can publish a profile under **Find a doctor** using their practice settings. Listing is off by default. Patients open **My doctor**, search by name or specialization, review the clinic, bio and registration number, then select **Send request**. The directory hides email addresses and codes. Unlisted doctors can still share their code privately for **Find by code**. Either request shares only the patient's name until acceptance. The patient demo previews fictional profiles and cannot send requests.
+1. Choose Sign up → Doctor and enter a name, email, password, specialization and medical registration number. The new account receives a random 12-character code. The account activates immediately without admin approval.
+2. Credentials are self-reported. Sweety does not verify identity or licensing. Confirm the doctor independently before sharing. Use synthetic data for this assignment. The internal status `verified` means account active only.
+3. Active doctors can publish a profile under **Find a doctor** using their practice settings. Listing is off by default. Patients open **My doctor**, search by name or specialization, review the clinic, bio and registration number, then select **Send request**. The directory hides email addresses and codes. Unlisted doctors can still share their code privately for **Find by code**. Either request shares only the patient's name until acceptance. The patient demo previews fictional profiles and cannot send requests.
 4. The doctor accepts or declines the pending request. Acceptance grants read-only access to past and future reports for that patient. The doctor can search assigned patients by name.
 5. The patient can cancel a pending request, clear a declined request or disconnect at any time. Only one connection is allowed. Disconnecting blocks subsequent API reads immediately. Open dashboards refresh on focus or within 15 seconds while visible. Previously seen data cannot be recalled.
 
 [Search](screens/directory.png) · [Profile](screens/profile.png) · [Doctor signup](screens/signup-doctor.png) · [Requests](screens/requests.png) · [Connected patient](screens/connected.png)
 
-### Operator review
+### Optional operator controls
+
+Existing pending applications retain their status. Approve and reject apply only to those legacy accounts.
 
 Run these commands only as the database operator. Replace CODE with the doctor code. Use synthetic accounts for evaluation. Public demo logins cannot perform reviews.
 
@@ -33,7 +35,7 @@ Run these commands only as the database operator. Replace CODE with the doctor c
 | List applications | `npm run doctors -- list` | `npm run doctors:live -- list` |
 | Approve after review | `npm run doctors -- approve CODE` | `npm run doctors:live -- approve CODE` |
 | Reject pending application | `npm run doctors -- reject CODE` | `npm run doctors:live -- reject CODE` |
-| Suspend verified doctor | `npm run doctors -- suspend CODE` | `npm run doctors:live -- suspend CODE` |
+| Suspend active doctor | `npm run doctors -- suspend CODE` | `npm run doctors:live -- suspend CODE` |
 
 The live commands require the Vercel CLI authenticated and linked to the correct project. In Docker use `docker compose exec app node reviewDoctor.js list` or replace list with the action and code. Do not publish review output.
 
@@ -185,7 +187,7 @@ Send JSON and retain the session cookie after registration or login. Protected r
 
 Doctors use GET /api/patients to list assignments, then add `patient=<id>` to GET /api/readings. Doctor writes and unassigned reads return 403. The assignments table is reserved for the two seeded examples. Personal connections use doctor_links and are checked before every report lookup.
 
-Registration accepts role patient (default) or doctor, with registration required for doctors. Patients preview a verified code with POST /api/lookup, or browse GET /api/doctors?q=&specialization=&page=1 (12 results per page). Submit either code or doctorId with consent=true to POST /api/connection and check GET /api/connection. DELETE /api/connection/:id cancels or revokes the link. Verified doctors update specialization, clinic, bio and listed with PUT /api/practice. Doctors use GET /api/practice and POST /api/requests/:id with decision accepted or declined.
+Registration accepts role patient (default) or doctor, with registration required for doctors. Patients look up an active code with POST /api/lookup, or browse GET /api/doctors?q=&specialization=&page=1 (12 results per page). Submit either code or doctorId with consent=true to POST /api/connection and check GET /api/connection. DELETE /api/connection/:id cancels or revokes the link. Active doctors update specialization, clinic, bio and listed with PUT /api/practice. Doctors use GET /api/practice and POST /api/requests/:id with decision accepted or declined.
 
 GET /api/readings without a day returns newest days first. Page defaults to 1 and limit to 20 (maximum 100). The response includes readings and pagination with page, limit, total and pages. For a dated report, pagination is optional and summary statistics always cover the full range. The UI filters the entire selected period before displaying pages of 20.
 

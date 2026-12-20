@@ -71,8 +71,8 @@ export default function MyDoctor({ demo }) {
             <>
               <h2>Sample journal</h2>
               <p>
-                Sign up as a patient to connect with a verified doctor. Demo
-                accounts cannot share records.
+                Sign up as a patient to connect with a doctor. Demo accounts
+                cannot share records.
               </p>
             </>
           ) : link === undefined ? (
@@ -133,7 +133,11 @@ export default function MyDoctor({ demo }) {
           ) : match ? (
             <>
               <h2>{match.name}</h2>
-              <p>Verified doctor · {match.code}</p>
+              <p>Code · {match.code}</p>
+              <p>
+                Sweety does not verify credentials. Confirm this doctor’s
+                identity before sharing.
+              </p>
               <p>
                 Send your name to this doctor and allow read-only access to all
                 past and future glucose reports once accepted?
@@ -154,9 +158,7 @@ export default function MyDoctor({ demo }) {
           ) : (
             <>
               <h2>No doctor connected</h2>
-              <p>
-                Browse the directory or enter your doctor’s private code.
-              </p>
+              <p>Browse the directory or enter your doctor’s private code.</p>
               <form
                 onSubmit={(e) => {
                   e.preventDefault();

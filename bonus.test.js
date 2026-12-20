@@ -23,7 +23,7 @@ async function account(t, role = "patient") {
       ...details,
       role,
       registration: "TEST-" + crypto.randomUUID(),
-      verification: "verified",
+      verification: "pending",
     })
     .expect(200);
   t.after(async () => {
@@ -61,7 +61,7 @@ test("paginated rows preserve complete statistics and invalidate reports on writ
   await agent.post(path).send({ day, slot: 2, value: 133 });
   assert.equal((await agent.get(report)).body.high, 133);
 });
-test("verified doctor access requires patient consent and acceptance and ends on disconnect", async (t) => {
+test("auto-approved doctor access requires patient consent and acceptance and ends on disconnect", async (t) => {
   const patient = await account(t),
     doctor = await account(t, "doctor"),
     other = await account(t, "doctor");
@@ -74,13 +74,8 @@ test("verified doctor access requires patient consent and acceptance and ends on
   await b.get(url).expect(403);
   const { code, verification } = (await b.get("/api/practice").expect(200))
     .body;
-  assert.equal(verification, "pending");
+  assert.equal(verification, "verified");
   assert.match(code, /^[A-F0-9]{12}$/);
-  await a.post("/api/lookup").send({ code }).expect(404);
-  await a.post("/api/connection").send({ code, consent: true }).expect(409);
-  await db.query("UPDATE users SET verification='verified' WHERE id=ANY($1)", [
-    [doctor.id, other.id],
-  ]);
   await a.post("/api/lookup").send({ code }).expect(200);
   await a.post("/api/connection").send({ code }).expect(400);
   const send = async () =>
@@ -146,7 +141,7 @@ test("doctor signup requires registration and blocks arbitrary roles", async () 
 test("reminder endpoint requires the scheduler credential", async () => {
   await request(app).get("/api/cron/reminders").expect(401);
 });
-test("directory requires verification and opt-in, protects private fields and supports direct requests", async (t) => {
+test("directory requires an active account and opt-in, protects private fields and supports direct requests", async (t) => {
   const { agent: p } = await account(t);
   const { agent: d, id } = await account(t, "doctor");
   const specialization = "Endocrinology " + id;
@@ -167,6 +162,7 @@ test("directory requires verification and opt-in, protects private fields and su
     p.post("/api/connection").send({ doctorId: id, consent });
   await d.get("/api/doctors").expect(403);
   await p.put("/api/practice").send(profile).expect(403);
+  await db.query("UPDATE users SET verification='rejected' WHERE id=$1", [id]);
   await d.put("/api/practice").send(profile).expect(403);
   await db.query("UPDATE users SET verification='verified' WHERE id=$1", [id]);
   await send().expect(409);

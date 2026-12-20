@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import {
   Search,
   MapPin,
-  BadgeCheck,
+  IdCard,
   X,
   ChevronRight,
   Stethoscope,
@@ -175,8 +175,8 @@ function Profile({ doctor, demo, close, send, busy, error }) {
         </p>
       )}
       <p>
-        <BadgeCheck />
-        {demo ? "Sample profile" : "Verified doctor"} · Registration{" "}
+        <IdCard />
+        {demo ? "Sample profile" : "Self-reported"} · Registration{" "}
         {doctor.registration}
       </p>
       {doctor.bio && <p className="bio">{doctor.bio}</p>}
@@ -188,8 +188,9 @@ function Profile({ doctor, demo, close, send, busy, error }) {
       ) : (
         <>
           <p className="consent">
-            Send your name to this doctor and share all past and future glucose
-            reports with them in read-only mode once they accept?
+            Sweety does not verify credentials. Confirm the doctor’s identity
+            before sharing. Send your name to this doctor and share all past and
+            future glucose reports with them in read-only mode once they accept?
           </p>
           <p role="alert">{error}</p>
           <div className="actions">
@@ -250,7 +251,7 @@ export default function Directory({ demo, send, busy, error, clear }) {
     <section className="directory" aria-label="Find a doctor">
       <div className="row">
         <h2>Find a doctor</h2>
-        <small>{demo ? "Sample profiles" : "Verified doctors"}</small>
+        <small>{demo ? "Sample profiles" : "Doctor profiles"}</small>
       </div>
       <div className="directorySearch">
         <label>
