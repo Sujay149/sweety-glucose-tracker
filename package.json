@@ -15,8 +15,7 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
-    "@fontsource-variable/dm-sans": "^5.3.1",
-    "@fontsource-variable/newsreader": "^5.3.1",
+    "@fontsource-variable/outfit": "^5.3.1",
     "bcryptjs": "^3.0.3",
     "connect-pg-simple": "^10.0.0",
     "dotenv": "^18.0.10",

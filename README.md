@@ -1,8 +1,10 @@
 # Sweety
 
-A personal glucose log built with React, Express and PostgreSQL. Choose a date, add a reading, then switch between daily, month-to-date and previous-month reports. Pencil and trash buttons edit or delete a reading.
+A personal glucose log built with React, Express and PostgreSQL. Choose a date from the calendar or seven-day strip, add a reading, then switch between daily, month-to-date and previous-month reports. Pencil and trash buttons edit or delete a reading.
 
 ## Explore the journal
+
+On phones, use the floating shortcuts for the overview, reading log and chart. The blue plus opens the editor. On larger screens, the summary and chart sit side by side. The semicircle shows the percentage of available reading slots filled in the selected period. The colored bars beside the average are decorative.
 
 - Choose Month to date or Previous month to review the full reporting period. Daily view pairs the selected day's log with the trend from the first of that month through that day.
 - Filter the chart by slot or inspect daily averages. Missing days break the line. Each chart point averages that day's recorded values, while the report average uses every reading across the period.
@@ -54,5 +56,7 @@ Helmet sets browser security headers. API responses use no-store. Sessions have 
 - Dates use the server's local calendar for future-date validation. The browser and server are assumed to share a time zone. Month to date includes the selected day. Previous month uses the entire preceding calendar month.
 - GET /api/readings accepts day (YYYY-MM-DD) and period (daily, mtd or previous). The average weights each reading equally. The four allowed slot IDs and a unique owner/date/slot constraint enforce the daily limit even under concurrent writes.
 - This is a local assignment demo. Before using real patient data I would add HTTPS with secure cookies, a shared rate-limit store across servers, backups and a privacy review. I would also add automated browser tests and per-user time zones.
+
+
 
 

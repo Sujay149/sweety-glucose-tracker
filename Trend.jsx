@@ -26,7 +26,7 @@ export default function Trend({ report, open }) {
     year: "numeric",
   });
   return (
-    <section className="panel trend">
+    <section id="reports" className="panel trend">
       <div className="row">
         <h2>Glucose trend</h2>
         <select
@@ -64,8 +64,8 @@ export default function Trend({ report, open }) {
             >
               <defs>
                 <linearGradient id="wash" x2="0" y2="1">
-                  <stop stopColor="#8062cc" stopOpacity=".28" />
-                  <stop offset="1" stopColor="#8062cc" stopOpacity=".015" />
+                  <stop stopColor="#5299f8" stopOpacity=".28" />
+                  <stop offset="1" stopColor="#5299f8" stopOpacity=".015" />
                 </linearGradient>
               </defs>
               {segments.map((group) => (
@@ -80,7 +80,7 @@ export default function Trend({ report, open }) {
                   />
                   <polyline
                     fill="none"
-                    stroke="#7051b9"
+                    stroke="#4185df"
                     strokeWidth="2.7"
                     strokeLinejoin="round"
                     vectorEffect="non-scaling-stroke"
@@ -95,7 +95,7 @@ export default function Trend({ report, open }) {
                 className="point"
                 style={{
                   left: x(i) + "%",
-                  width: 100 / Math.max(2, days.length - 1) + "%",
+                  width: 100 / Math.max(10, days.length - 1) + "%",
                 }}
                 aria-label={day + " " + (value ?? "No reading")}
                 onFocus={() => focus(i)}

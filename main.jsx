@@ -1,3 +1,4 @@
+import { House, History, ChartPie, Hand } from "lucide-react";
 import Trend from "./Trend.jsx";
 import { csv } from "./trend";
 import { Download, Printer, CalendarDays, Check, Undo2 } from "lucide-react";
@@ -39,7 +40,7 @@ async function api(path, body, method = body ? "POST" : "GET") {
 }
 const logo = (
   <strong>
-    <Droplet fill="#dc513c" color="#dc513c" size={31} />
+    <Droplet fill="#111" color="#111" size={31} />
     Sweety
   </strong>
 );
@@ -188,7 +189,61 @@ const format = (d) =>
     month: "short",
     year: "numeric",
   });
+function Week({ day, choose }) {
+  const end = new Date(day + "T12:00");
+  end.setDate(end.getDate() + 3);
+  const last = today(end) > today() ? new Date() : end;
+  return (
+    <div className="week">
+      {Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(last);
+        d.setDate(last.getDate() - 6 + i);
+        const key = today(d);
+        return (
+          <button
+            key={key}
+            aria-pressed={day === key}
+            aria-label={format(key)}
+            onClick={() => choose(key)}
+          >
+            {d.getDate()}
+            <small>{d.toLocaleDateString("en", { weekday: "short" })}</small>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+function Progress({ report }) {
+  const total =
+    4 * (1 + (Date.parse(report.finish) - Date.parse(report.start)) / 86400000);
+  return (
+    <div
+      className="progress"
+      aria-label={report.count + " of " + total + " slots filled"}
+    >
+      <svg viewBox="0 0 180 100">
+        <path d="M10 90 A80 80 0 0 1 170 90" pathLength="100" />
+        {!!report.count && (
+          <path
+            d="M10 90 A80 80 0 0 1 170 90"
+            pathLength="100"
+            strokeDasharray={(report.count / total) * 100 + " 100"}
+          />
+        )}
+      </svg>
+      <span>{Math.round((report.count / total) * 100)}%</span>
+    </div>
+  );
+}
 function App() {
+  const [section, go] = useState("home");
+  const hour = new Date().getHours();
+  function jump(id) {
+    go(id);
+    document.getElementById(id)?.scrollIntoView({ block: "start" });
+  }
+
   const [month, setMonth] = useState(null),
     [notice, notify] = useState(null),
     [expired, expire] = useState(false);
@@ -268,7 +323,7 @@ function App() {
   }
   return (
     <>
-      <header>
+      <header id="home">
         <div>
           {logo}
           <span className="avatar">{user.name[0].toUpperCase()}</span>
@@ -296,7 +351,13 @@ function App() {
       </header>
       <main>
         <section className="hero">
-          <h1>Glucose journal</h1>
+          <div className="welcome">
+            <p>
+              Good {hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"}{" "}
+              👋
+            </p>
+            <h1>{user.name}</h1>
+          </div>
           <div className="tools">
             <button
               disabled={!report?.count}
@@ -396,26 +457,37 @@ function App() {
         {!report && !error && <p role="status">Loading readings…</p>}
         {report && (
           <>
-            <section className="stats">
-              {[
-                ["Average", report.average, Activity],
-                ["Highest", report.high, ArrowUpRight],
-                ["Lowest", report.low, ArrowDownRight],
-                ["Readings", report.count, Layers],
-              ].map(([label, value, Icon], i) => (
-                <article key={label}>
-                  <div>
-                    <i>
-                      <Icon />
-                    </i>
-                    {label}
-                  </div>
-                  <em>{value ?? "—"}</em>
-                  {i < 3 ? "mg/dl" : period === "daily" ? "/ 4" : "total"}
-                </article>
-              ))}
-            </section>
             <div className={"workspace " + period}>
+              <section className="stats">
+                {[
+                  ["Average blood sugar", report.average, Activity],
+                  ["Highest", report.high, ArrowUpRight],
+                  ["Lowest", report.low, ArrowDownRight],
+                  ["Readings", report.count, Layers],
+                ].map(([label, value, Icon], i) => (
+                  <article key={label}>
+                    <div>
+                      <i>
+                        <Icon />
+                      </i>
+                      {label}
+                    </div>
+                    <em>{value ?? "—"}</em>
+                    {i < 3 ? "mg/dL" : period === "daily" ? "/ 4" : "total"}
+                    {i === 0 && (
+                      <div aria-hidden="true" className="bars">
+                        {[44, 30, 65, 90, 52, 34, 70, 47, 38, 60, 31].map(
+                          (n, j) => (
+                            <i key={j} style={{ height: n + "%" }} />
+                          ),
+                        )}
+                      </div>
+                    )}
+                    {i === 3 && <Progress report={report} />}
+                  </article>
+                ))}
+              </section>
+
               <Trend
                 report={month}
                 open={(d) => {
@@ -423,7 +495,7 @@ function App() {
                   select("daily");
                 }}
               />
-              <section className="panel log">
+              <section id="history" className="panel log">
                 <div className="row">
                   <h2>Reading log</h2>
                   <small>
@@ -431,6 +503,7 @@ function App() {
                     {period !== "daily" && " – " + format(report.finish)}
                   </small>
                 </div>
+                {period === "daily" && <Week day={day} choose={date} />}
                 {!report.count && (
                   <p>No readings yet. Add your first reading.</p>
                 )}
@@ -528,6 +601,22 @@ function App() {
           </>
         )}
       </main>
+      <div className="dock">
+        {[
+          ["home", House, "Overview"],
+          ["history", History, "Reading log"],
+          ["reports", ChartPie, "Glucose trend"],
+        ].map(([id, Icon, name]) => (
+          <button
+            key={id}
+            aria-label={name}
+            aria-pressed={section === id}
+            onClick={() => jump(id)}
+          >
+            <Icon />
+          </button>
+        ))}
+      </div>
       {notice && (
         <aside role="status">
           <Check />
