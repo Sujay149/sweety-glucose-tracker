@@ -120,6 +120,8 @@ export default function HistoryPage({
   const [query, search] = useState(""),
     [filters, update] = useState(defaults),
     [expanded, toggle] = useState(false);
+  const [requestedPage, go] = useState(1);
+  useLayoutEffect(() => go(1), [day, period, query, filters]);
   const { slot, min, max, sort } = filters;
   const active = Object.keys(defaults).filter(
     (k) => filters[k] !== defaults[k],
@@ -139,6 +141,8 @@ export default function HistoryPage({
   if (sort === "latest") results.sort((a, b) => b.day.localeCompare(a.day));
   if (sort === "high") results.sort((a, b) => b.value - a.value);
   if (sort === "low") results.sort((a, b) => a.value - b.value);
+  const pages = Math.ceil(results.length / 20);
+  const current = Math.min(requestedPage, pages || 1);
   function field(name) {
     return {
       value: filters[name],
@@ -273,7 +277,28 @@ export default function HistoryPage({
                     : "No readings in this period yet."}
               </p>
             )}
-            {results.map((r) => (
+            {pages > 1 && (
+              <div className="historyPages">
+                <button
+                  aria-label="Previous page"
+                  disabled={current === 1}
+                  onClick={() => go(current - 1)}
+                >
+                  <ChevronLeft />
+                </button>
+                <span aria-live="polite">
+                  Page {current} of {pages}
+                </span>
+                <button
+                  aria-label="Next page"
+                  disabled={current === pages}
+                  onClick={() => go(current + 1)}
+                >
+                  <ChevronRight />
+                </button>
+              </div>
+            )}
+            {results.slice((current - 1) * 20, current * 20).map((r) => (
               <div key={r.id} className="reading">
                 <Badge slot={r.slot} />
                 <button className="detail" onClick={() => choose(r.day)}>

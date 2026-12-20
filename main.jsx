@@ -1,3 +1,4 @@
+import Doctor from "./Doctor.jsx";
 import { api, format } from "./client";
 import Overview from "./Overview";
 import { DeleteReading, Editor } from "./ReadingDialogs";
@@ -66,7 +67,7 @@ function App() {
       .catch(() => setUser(null));
   }, []);
   useEffect(() => {
-    if (!user) return;
+    if (!user || user.role === "doctor") return;
     let active = true;
     set(null);
     warn("");
@@ -100,6 +101,16 @@ function App() {
         setUser={(u) => {
           expire(false);
           setUser(u);
+        }}
+      />
+    );
+  if (user.role === "doctor")
+    return (
+      <Doctor
+        logo={logo}
+        logout={() => {
+          setUser(null);
+          location.hash = "/overview";
         }}
       />
     );

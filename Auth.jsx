@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import "./auth.css";
 
-const demo = { email: "maya@example.com", password: "SweetyDemo42" };
+const patientDemo = { email: "maya@example.com", password: "SweetyDemo42" };
 
 function Landscape() {
   return (
@@ -100,6 +100,10 @@ function Landscape() {
 }
 
 export default function Auth({ api, logo, setUser, expired }) {
+  const [doctor, asDoctor] = useState(false);
+  const demo = doctor
+    ? { email: "doctor@example.com", password: "SweetyDoctor42" }
+    : patientDemo;
   const [signup, toggle] = useState(false),
     [visible, reveal] = useState(false),
     [busy, saving] = useState(false),
@@ -155,7 +159,26 @@ export default function Auth({ api, logo, setUser, expired }) {
           {!signup && (
             <section className="demoBox" aria-label="Demo account">
               <div className="row">
-                <b>Demo account</b>
+                <select
+                  aria-label="Demo account"
+                  value={doctor ? "doctor" : "patient"}
+                  onChange={(e) => {
+                    const isDoctor = e.target.value === "doctor";
+                    asDoctor(isDoctor);
+                    const form = e.target.form;
+                    form.elements.email.value = isDoctor
+                      ? "doctor@example.com"
+                      : patientDemo.email;
+                    form.elements.password.value = isDoctor
+                      ? "SweetyDoctor42"
+                      : patientDemo.password;
+                    reveal(false);
+                    warn("");
+                  }}
+                >
+                  <option value="patient">Patient demo</option>
+                  <option value="doctor">Doctor demo</option>
+                </select>
                 <button
                   type="button"
                   disabled={busy}
@@ -177,7 +200,11 @@ export default function Auth({ api, logo, setUser, expired }) {
                 <dt>Password</dt>
                 <dd>{demo.password}</dd>
               </dl>
-              <p>A fresh sample journal opens each time you log in.</p>
+              <p>
+                {doctor
+                  ? "View assigned patients’ reports in read-only mode."
+                  : "A fresh sample journal opens each time you log in."}
+              </p>
             </section>
           )}
           {signup && (

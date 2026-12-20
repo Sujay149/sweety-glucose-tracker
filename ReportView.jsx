@@ -128,7 +128,7 @@ function Bars({ title, items, children }) {
     </section>
   );
 }
-export default function ReportView({ report, period, day }) {
+export default function ReportView({ report, period, day, readOnly = false }) {
   const [offset, move] = useState(0);
   const daily = period === "daily";
   const days = series(report);
@@ -160,9 +160,11 @@ export default function ReportView({ report, period, day }) {
     <div className="analysis">
       <div className="summary">
         <Gauge report={report} />
-        <a href={href("history", day, period)}>
-          View reading history <ArrowUpRight />
-        </a>
+        {!readOnly && (
+          <a href={href("history", day, period)}>
+            View reading history <ArrowUpRight />
+          </a>
+        )}
       </div>
       <div className="charts">
         {!daily && (
