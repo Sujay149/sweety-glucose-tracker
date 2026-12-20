@@ -1,5 +1,6 @@
 import Auth from "./Auth.jsx";
-import HistoryPage from "./HistoryPage.jsx";
+import "./editor.css";
+import HistoryPage, { Badge } from "./HistoryPage.jsx";
 import ReportView from "./ReportView.jsx";
 import { usePage, href, Navigation, OverviewLinks } from "./pages.jsx";
 import Trend from "./Trend.jsx";
@@ -8,6 +9,8 @@ import { Download, Printer, CalendarDays, Check, Undo2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Minus,
+  CheckCircle2,
   Droplet,
   LogOut,
   Plus,
@@ -44,17 +47,38 @@ const logo = (
 function Editor({ item, close, done }) {
   const [busy, saving] = useState(false);
   const ref = React.useRef();
+  const input = React.useRef();
+  const [value, setValue] = useState(String(item.value ?? ""));
+  const [day, setDay] = useState(item.day);
+  const [slot, setSlot] = useState(item.slot);
+  const number = /^\d+$/.test(value) ? Number(value) : NaN;
+  function shiftDay(delta) {
+    const d = new Date(day + "T12:00");
+    d.setDate(d.getDate() + delta);
+    setDay(today(d));
+    warn("");
+  }
+  function adjust(delta) {
+    setValue(String(number + delta));
+    warn("");
+  }
   useEffect(() => {
-    ref.current.showModal();
+    const dialog = ref.current;
+    dialog.showModal();
+    if (window.matchMedia("(pointer:fine)").matches) input.current.select();
+    return () => dialog.close();
   }, []);
   const [error, warn] = useState("");
   async function submit(e) {
     e.preventDefault();
-    const data = Object.fromEntries(new FormData(e.target));
-    data.slot = Number(data.slot);
-    if (data.value)
-      data.value = /^\d+$/.test(data.value) ? Number(data.value) : NaN;
-    if (validate(data)) return warn(validate(data));
+    if (busy) return;
+    const data = { day, slot, value: value === "" ? "" : number };
+    const problem = validate(data);
+    if (problem) {
+      warn(problem);
+      if (day) input.current.focus();
+      return;
+    }
     saving(true);
     try {
       await api(
@@ -71,50 +95,132 @@ function Editor({ item, close, done }) {
   return (
     <dialog
       ref={ref}
+      className="readingEditor"
+      aria-labelledby="editorTitle"
       onCancel={(e) => {
         e.preventDefault();
         if (!busy) close();
       }}
     >
-      <form aria-label="Reading" onSubmit={submit} noValidate>
-        <button
-          type="button"
-          disabled={busy}
-          className="right"
-          aria-label="Close"
-          onClick={close}
-        >
-          <X />
-        </button>
-        <h2>{item.id ? "Edit" : "Add"} reading</h2>
-        <label>
-          Date
-          <input type="date" name="day" defaultValue={item.day} max={today()} />
-        </label>
-        <label>
-          Time slot
-          <select name="slot" defaultValue={item.slot}>
+      <form onSubmit={submit} noValidate onChange={() => warn("")}>
+        <div className="row">
+          <h2 id="editorTitle">{item.id ? "Edit" : "Add"} reading</h2>
+          <button
+            type="button"
+            className="round"
+            disabled={busy}
+            aria-label="Close"
+            onClick={close}
+          >
+            <X />
+          </button>
+        </div>
+        <fieldset disabled={busy}>
+          <div className="measure">
+            <label htmlFor="glucose">
+              <Droplet fill="currentColor" />
+              Blood glucose
+            </label>
+            <div className="stepper">
+              <button
+                className="round"
+                type="button"
+                aria-label="Decrease by one"
+                disabled={!(number > 40 && number <= 600)}
+                onClick={() => adjust(-1)}
+              >
+                <Minus />
+              </button>
+              <div>
+                <input
+                  id="glucose"
+                  ref={input}
+                  name="value"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  aria-describedby="units readingError"
+                  placeholder="—"
+                  value={value}
+                  onChange={(e) => setValue(e.target.value)}
+                />
+                <span id="units">mg/dL</span>
+              </div>
+              <button
+                className="round"
+                type="button"
+                aria-label="Increase by one"
+                disabled={!(number >= 40 && number < 600)}
+                onClick={() => adjust(1)}
+              >
+                <Plus />
+              </button>
+            </div>
+            <small>Enter a whole number from 40 to 600</small>
+          </div>
+          <div className="editorDay">
+            <button
+              type="button"
+              aria-label="One day earlier"
+              disabled={!day}
+              onClick={() => shiftDay(-1)}
+            >
+              <ChevronLeft />
+            </button>
+            <label className="date">
+              <CalendarDays />
+              {day
+                ? (day === today() ? "Today, " : "") + format(day)
+                : "Choose a date"}
+              <input
+                type="date"
+                name="day"
+                aria-label="Reading date"
+                max={today()}
+                value={day}
+                onChange={(e) => setDay(e.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              aria-label="One day later"
+              disabled={!day || day >= today()}
+              onClick={() => shiftDay(1)}
+            >
+              <ChevronRight />
+            </button>
+          </div>
+          <fieldset className="slotChoices">
+            <legend>Time slot</legend>
             {slots.map((s, i) => (
-              <option key={s} value={i}>
-                {s}
-              </option>
+              <label key={s}>
+                <input
+                  type="radio"
+                  name="slot"
+                  value={i}
+                  checked={slot === i}
+                  onChange={() => setSlot(i)}
+                />
+                <Badge slot={i} />
+                <span>
+                  {i === 0 ? "Morning" : s}
+                  {i === 0 && <small>Fasting</small>}
+                </span>
+                {slot === i && <CheckCircle2 />}
+              </label>
             ))}
-          </select>
-        </label>
-        <label>
-          Glucose (mg/dl)
-          <input
-            autoFocus
-            name="value"
-            inputMode="numeric"
-            placeholder="Enter value"
-            defaultValue={item.value}
-          />
-        </label>
-        <p role="alert">{error}</p>
-        <button disabled={busy} className="primary">
-          {busy ? "Saving…" : "Save reading"}
-        </button>
+          </fieldset>
+        </fieldset>
+        <p role="alert" id="readingError">
+          {error}
+        </p>
+        <div className="editorActions">
+          <button disabled={busy} type="button" onClick={close}>
+            Cancel
+          </button>
+          <button disabled={busy} className="primary">
+            {busy ? "Saving…" : item.id ? "Save changes" : "Save reading"}
+          </button>
+        </div>
       </form>
     </dialog>
   );

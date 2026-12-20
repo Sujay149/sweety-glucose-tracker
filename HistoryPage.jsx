@@ -17,7 +17,7 @@ import { today, slots } from "./shared";
 import "./history.css";
 
 const names = ["Fasting", "Breakfast", "Lunch", "Dinner"];
-function Badge({ slot }) {
+export function Badge({ slot }) {
   const Icon = [Sunrise, Coffee, Salad, Soup][slot];
   return (
     <i className={"badge badge" + slot}>
