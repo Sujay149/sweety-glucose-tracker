@@ -1,1 +1,6 @@
-export default {server:{proxy:{'/api':'http://127.0.0.1:3000'},fs:{deny:['.env*','**/.git/**','**/data/**','**/*.log']}}}
+export default {
+  server: {
+    proxy: { "/api": "http://127.0.0.1:3000" },
+    fs: { deny: [".env*", "**/.git/**", "**/data/**", "**/*.log"] },
+  },
+};
