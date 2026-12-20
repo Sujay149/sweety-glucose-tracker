@@ -3,12 +3,14 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "node --test test.js",
+    "test": "npm run test:api && npm run test:ui",
     "start": "node server.js",
     "dev": "vite",
     "build": "vite build",
     "seed": "node seed.js",
-    "db": "node database.js"
+    "db": "node database.js",
+    "test:api": "node --test test.js",
+    "test:ui": "vitest run Editor.test.jsx"
   },
   "keywords": [],
   "author": "",
@@ -29,10 +31,14 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "embedded-postgres": "^19.0.0-beta.20",
+    "jsdom": "^31.3.0",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "supertest": "^7.3.2",
-    "vite": "^7.3.8"
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2"
   }
 }
