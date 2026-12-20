@@ -97,6 +97,12 @@ app.post(["/api/register", "/api/login"], async (req, res) => {
     if (!["patient", "doctor"].includes(role))
       return fail(res, "Choose Patient or Doctor.");
     const clinician = role === "doctor";
+    const specialty =
+      typeof req.body.specialization === "string"
+        ? req.body.specialization.trim()
+        : "";
+    if (clinician && specialty.length > 80)
+      return fail(res, "Specialization must be at most 80 characters.");
     const registration =
       typeof req.body.registration === "string"
         ? req.body.registration.trim().toUpperCase()
@@ -108,7 +114,7 @@ app.post(["/api/register", "/api/login"], async (req, res) => {
       );
     user = (
       await db.query(
-        "INSERT INTO users(name,email,hash,role,registration_number,doctor_code,verification) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING RETURNING id,name,role",
+        "INSERT INTO users(name,email,hash,role,registration_number,doctor_code,verification,specialization) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING RETURNING id,name,role",
         [
           name.trim(),
           email,
@@ -117,6 +123,7 @@ app.post(["/api/register", "/api/login"], async (req, res) => {
           clinician ? registration : null,
           clinician ? randomBytes(6).toString("hex").toUpperCase() : null,
           clinician ? "pending" : null,
+          clinician ? specialty || null : null,
         ],
       )
     ).rows[0];

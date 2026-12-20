@@ -30,7 +30,7 @@ connections.get("/practice", doctor, async (req, res) => {
   const {
     rows: [profile],
   } = await db.query(
-    "SELECT doctor_code AS code,verification,email='doctor@example.com' AS demo FROM users WHERE id=$1 AND role='doctor'",
+    "SELECT name,specialization,clinic,bio,listed,doctor_code AS code,verification,email='doctor@example.com' AS demo FROM users WHERE id=$1 AND role='doctor'",
     [req.owner],
   );
   if (!profile) return fail(res, "Doctor account unavailable.");
@@ -49,7 +49,7 @@ connections.get("/connection", patient, async (req, res) => {
   const {
     rows: [link],
   } = await db.query(
-    "SELECT l.id,l.status,u.name,u.doctor_code AS code,u.verification FROM doctor_links l JOIN users u ON u.id=l.doctor WHERE l.patient=$1",
+    "SELECT l.id,l.status,u.name,u.specialization,u.verification FROM doctor_links l JOIN users u ON u.id=l.doctor WHERE l.patient=$1",
     [req.owner],
   );
   res.json({ link: link || null });
@@ -60,6 +60,53 @@ const limit = rateLimit({
   keyGenerator: (req) => String(req.owner),
   message: { error: "Try again in a minute." },
 });
+connections.put("/practice", doctor, async (req, res) => {
+  const { specialization, clinic = "", bio = "", listed } = req.body || {};
+  if (
+    typeof listed !== "boolean" ||
+    typeof specialization !== "string" ||
+    specialization.trim().length < 2 ||
+    specialization.length > 80 ||
+    typeof clinic !== "string" ||
+    clinic.length > 100 ||
+    typeof bio !== "string" ||
+    bio.length > 500
+  )
+    return fail(
+      res,
+      "Enter a specialization (2–80 characters), clinic (up to 100) and bio (up to 500).",
+      400,
+    );
+  const result = await db.query(
+    "UPDATE users SET specialization=$2,clinic=$3,bio=$4,listed=$5 WHERE id=$1 AND role='doctor' AND doctor_code IS NOT NULL AND verification='verified'",
+    [req.owner, specialization.trim(), clinic.trim(), bio.trim(), listed],
+  );
+  if (!result.rowCount)
+    return fail(res, "Only verified doctors can publish a profile.");
+  res.json({ listed });
+});
+connections.get("/doctors", patient, async (req, res) => {
+  const { q = "", specialization = "", page = "1" } = req.query;
+  if (
+    typeof q !== "string" ||
+    q.length > 100 ||
+    typeof specialization !== "string" ||
+    specialization.length > 80 ||
+    typeof page !== "string" ||
+    !/^\d{1,6}$/.test(page) ||
+    +page < 1
+  )
+    return fail(res, "Invalid search parameters.", 400);
+  const { rows } = await db.query(
+    `SELECT id,name,specialization,clinic,bio,registration_number AS registration
+FROM users WHERE role='doctor' AND verification='verified' AND listed AND doctor_code IS NOT NULL
+AND (strpos(lower(name),lower($1))>0 OR strpos(lower(specialization),lower($1))>0)
+AND strpos(lower(specialization),lower($2))>0
+ORDER BY lower(name),id LIMIT 13 OFFSET $3`,
+    [q.trim(), specialization.trim(), (+page - 1) * 12],
+  );
+  res.json({ doctors: rows.slice(0, 12), more: rows.length > 12 });
+});
 connections.post("/lookup", patient, limit, async (req, res) => {
   const code = String(req.body?.code || "")
     .trim()
@@ -67,7 +114,7 @@ connections.post("/lookup", patient, limit, async (req, res) => {
   const {
     rows: [match],
   } = await db.query(
-    "SELECT name,doctor_code AS code FROM users WHERE role='doctor' AND verification='verified' AND doctor_code=$1",
+    "SELECT name,specialization,doctor_code AS code FROM users WHERE role='doctor' AND verification='verified' AND doctor_code=$1",
     [code],
   );
   if (!match)
@@ -81,18 +128,28 @@ connections.post("/lookup", patient, limit, async (req, res) => {
 connections.post("/connection", patient, limit, async (req, res) => {
   if (req.body?.consent !== true)
     return fail(res, "Confirm sharing before requesting access.", 400);
+  const { doctorId, code } = req.body;
+  if (
+    doctorId !== undefined
+      ? !Number.isSafeInteger(doctorId) ||
+        doctorId < 1 ||
+        doctorId > 2147483647 ||
+        code !== undefined
+      : typeof code !== "string" || !code
+  )
+    return fail(res, "Choose a doctor or provide their code.", 400);
   const result = await db.query(
     `INSERT INTO doctor_links(doctor,patient)
 SELECT d.id,p.id FROM users d CROSS JOIN users p
 WHERE p.id=$1 AND p.role='patient' AND p.demo_expires_at IS NULL AND p.email<>'maya@example.com'
-AND d.doctor_code=$2 AND d.verification='verified' AND d.role='doctor'
+AND ((d.doctor_code=$2 AND $3::integer IS NULL) OR (d.id=$3 AND d.listed AND d.doctor_code IS NOT NULL)) AND d.verification='verified' AND d.role='doctor'
 ON CONFLICT(patient) DO NOTHING RETURNING id`,
-    [req.owner, req.body.code],
+    [req.owner, code?.trim().toUpperCase() ?? null, doctorId ?? null],
   );
   if (!result.rowCount)
     return fail(
       res,
-      "Check the doctor code or clear your current connection first.",
+      "This profile is unavailable or you already have a connection. Refresh and try again.",
       409,
     );
   res.status(201).json(result.rows[0]);

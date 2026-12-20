@@ -13,7 +13,7 @@ try {
     console.table(
       (
         await db.query(
-          "SELECT doctor_code,name,email,registration_number,verification FROM users WHERE role='doctor' AND doctor_code IS NOT NULL ORDER BY id",
+          "SELECT doctor_code,name,email,specialization,registration_number,verification FROM users WHERE role='doctor' AND doctor_code IS NOT NULL ORDER BY id",
         )
       ).rows,
     );

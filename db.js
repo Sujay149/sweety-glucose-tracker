@@ -12,6 +12,10 @@ CREATE TABLE IF NOT EXISTS assignments(
  doctor integer REFERENCES users ON DELETE CASCADE,
  patient integer REFERENCES users ON DELETE CASCADE,
  PRIMARY KEY(doctor,patient), CHECK(doctor<>patient));
+ALTER TABLE users ADD COLUMN IF NOT EXISTS specialization text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS clinic text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS bio text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS listed boolean NOT NULL DEFAULT false;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS registration_number text;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS doctor_code text UNIQUE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS verification text CHECK(verification IN ('pending','verified','rejected'));

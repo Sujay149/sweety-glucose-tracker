@@ -146,3 +146,50 @@ test("doctor signup requires registration and blocks arbitrary roles", async () 
 test("reminder endpoint requires the scheduler credential", async () => {
   await request(app).get("/api/cron/reminders").expect(401);
 });
+test("directory requires verification and opt-in, protects private fields and supports direct requests", async (t) => {
+  const { agent: p } = await account(t);
+  const { agent: d, id } = await account(t, "doctor");
+  const specialization = "Endocrinology " + id;
+  const profile = {
+    specialization,
+    listed: true,
+    clinic: "Sample",
+    bio: "Test doctor",
+  };
+  const search = async (q = "test") =>
+    (
+      await p
+        .get("/api/doctors")
+        .query({ q, specialization: specialization.toLowerCase() })
+        .expect(200)
+    ).body.doctors;
+  const send = (consent = true) =>
+    p.post("/api/connection").send({ doctorId: id, consent });
+  await d.get("/api/doctors").expect(403);
+  await p.put("/api/practice").send(profile).expect(403);
+  await d.put("/api/practice").send(profile).expect(403);
+  await db.query("UPDATE users SET verification='verified' WHERE id=$1", [id]);
+  await send().expect(409);
+  await d.put("/api/practice").send(profile).expect(200);
+  assert.deepEqual(await search("unrelated"), []);
+  const result = (await search()).find((row) => row.id === id);
+  assert.equal(result.clinic, "Sample");
+  assert.deepEqual(Object.keys(result).sort(), [
+    "bio",
+    "clinic",
+    "id",
+    "name",
+    "registration",
+    "specialization",
+  ]);
+  await send(false).expect(400);
+  await d
+    .put("/api/practice")
+    .send({ ...profile, listed: false })
+    .expect(200);
+  assert.ok(!(await search()).some((row) => row.id === id));
+  await send().expect(409);
+  await d.put("/api/practice").send(profile).expect(200);
+  await send().expect(201);
+  await send().expect(409);
+});
