@@ -1,5 +1,9 @@
 # Sweety
 
+**[Open the live assignment demo](https://sweety-glucose-tracker-nine.vercel.app)**
+
+Sign in with `maya@example.com` and `SweetyDemo42`. This is a shared demo. Anyone with these credentials can view, change or delete the demo readings. Use synthetic data only.
+
 A personal glucose log built with React, Express and PostgreSQL. Choose a date from the calendar or scrollable month strip, add a reading, then switch between daily, month-to-date and previous-month reports. Pencil and trash buttons edit or delete a reading.
 
 [Login](screens/login.png) · [Signup](screens/signup.png) · [Mobile login](screens/login-mobile.png) · [Mobile signup](screens/signup-mobile.png)
@@ -28,6 +32,10 @@ Use the top navigation on desktop or the floating bottom bar on mobile. Overview
 ![Daily dashboard](screens/daily.png)
 
 [History](screens/history.png) · [Mobile history](screens/history-mobile.png) · [Mobile view](screens/mobile.png) · [Reading validation](screens/validation.png) · [Previous month](screens/monthly.png)
+
+## Hosting
+
+The live site uses Vercel for the React frontend and Express API, and Neon PostgreSQL for persistent storage. The deployment uses the pooled DATABASE_URL from the Neon integration and a private SESSION_SECRET in Vercel. Production sessions use secure cookies. Local development uses a separate database by default.
 
 ## Local setup
 
@@ -66,20 +74,4 @@ Helmet sets browser security headers. API responses use no-store. Sessions have 
 - Registration signs you in. Passwords use bcrypt with cost 12. Session cookies reference server-side sessions stored in PostgreSQL.
 - Dates use the server's local calendar for future-date validation. The browser and server are assumed to share a time zone. Month to date includes the selected day. Previous month uses the entire preceding calendar month.
 - GET /api/readings accepts day (YYYY-MM-DD) and period (daily, mtd or previous). The average weights each reading equally. The four allowed slot IDs and a unique owner/date/slot constraint enforce the daily limit even under concurrent writes.
-- This is a local assignment demo. Before using real patient data I would add HTTPS with secure cookies, a shared rate-limit store across servers, backups and a privacy review. I would also add automated browser tests and per-user time zones.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+- This is an assignment demo. Before using real patient data I would add a shared rate-limit store across servers, backups and a privacy review. I would also add automated browser tests and per-user time zones.

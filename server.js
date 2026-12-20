@@ -8,6 +8,8 @@ import { db } from "./db.js";
 import { slots, validate, dateError } from "./shared.js";
 import { pathToFileURL } from "node:url";
 export const app = express();
+const hosted = process.env.VERCEL === "1";
+if (hosted) app.set("trust proxy", 1);
 if (!process.env.SESSION_SECRET) throw Error("Set SESSION_SECRET");
 app.use(
   helmet({
@@ -38,7 +40,12 @@ app.use(
     store: new (store(session))({ pool: db, createTableIfMissing: true }),
     resave: false,
     saveUninitialized: false,
-    cookie: { maxAge: 8 * 60 * 60 * 1000, sameSite: "strict", httpOnly: true },
+    cookie: {
+      secure: hosted,
+      maxAge: 8 * 60 * 60 * 1000,
+      sameSite: "strict",
+      httpOnly: true,
+    },
   }),
 );
 function fail(res, error, status = 400) {
@@ -170,5 +177,9 @@ app.use((err, req, res, next) =>
     err.status === 400 ? 400 : 500,
   ),
 );
-if (import.meta.url === pathToFileURL(process.argv[1]).href)
+if (
+  !hosted &&
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+)
   app.listen(process.env.PORT || 3000, "127.0.0.1");
