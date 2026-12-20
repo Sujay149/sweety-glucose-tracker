@@ -203,4 +203,64 @@
   }
 }
 
-
+.auth .demoBox {
+  background: #e5eff9;
+  padding: 12px 16px 15px;
+  border-radius: 19px;
+  margin-top: -10px;
+}
+.demoBox b {
+  font-size: 16px;
+  font-weight: 520;
+}
+.auth .demoBox button {
+  margin: 0;
+  width: auto;
+  background: white;
+  color: #1c4169;
+  padding: 9px 13px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.auth .demoBox button:hover {
+  background: #101112;
+  color: white;
+}
+.demoBox dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 18px;
+  margin: 9px 0;
+  font-size: 15px;
+}
+.demoBox dd {
+  margin: 0;
+  user-select: all;
+}
+.demoBox dt,
+.demoBox p {
+  color: #465b70;
+}
+.demoBox p {
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .auth .demoBox {
+    margin-top: 0;
+    padding: 10px 12px;
+  }
+  .demoBox dl {
+    font-size: 14px;
+    gap: 3px 10px;
+  }
+  .demoBox b {
+    font-size: 14px;
+  }
+  .auth .demoBox button {
+    font-size: 12px;
+    padding: 9px;
+  }
+  .demoBox p {
+    font-size: 12px;
+  }
+}

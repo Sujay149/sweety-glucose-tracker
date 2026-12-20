@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import "./auth.css";
 
+const demo = { email: "maya@example.com", password: "SweetyDemo42" };
+
 function Landscape() {
   return (
     <svg
@@ -150,6 +152,34 @@ export default function Auth({ api, logo, setUser, expired }) {
                 ? "Your session expired. Log in to continue."
                 : "Log in to your glucose journal."}
           </p>
+          {!signup && (
+            <section className="demoBox" aria-label="Demo account">
+              <div className="row">
+                <b>Demo account</b>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={(e) => {
+                    const form = e.currentTarget.form;
+                    form.elements.email.value = demo.email;
+                    form.elements.password.value = demo.password;
+                    warn("");
+                    reveal(false);
+                    form.querySelector(".primary").focus();
+                  }}
+                >
+                  Fill demo details
+                </button>
+              </div>
+              <dl>
+                <dt>Email</dt>
+                <dd>{demo.email}</dd>
+                <dt>Password</dt>
+                <dd>{demo.password}</dd>
+              </dl>
+              <p>Shared account · Use sample data only.</p>
+            </section>
+          )}
           {signup && (
             <label>
               Full name
@@ -169,6 +199,7 @@ export default function Auth({ api, logo, setUser, expired }) {
             <span>
               <Mail />
               <input
+                key={signup ? "signup-email" : "login-email"}
                 name="email"
                 type="email"
                 autoComplete="email"
