@@ -1,0 +1,8 @@
+.git
+.vercel
+.env*
+data
+node_modules
+dist
+screens
+*.log

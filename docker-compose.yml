@@ -1,0 +1,48 @@
+x-app: &app
+  build: .
+  image: sweety-local
+  environment:
+    DATABASE_URL: postgres://postgres:localdemo@database:5432/sweety
+    REDIS_URL: redis://redis:6379
+    SESSION_SECRET: ${SESSION_SECRET:-local-compose-demo-only}
+    PORT: 3000
+    HOST: 0.0.0.0
+  depends_on:
+    database:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+services:
+  database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: localdemo
+      POSTGRES_DB: sweety
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d sweety"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  redis:
+    image: redis:7-alpine
+    command: redis-server --maxmemory-policy noeviction
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  app:
+    <<: *app
+    command: sh -c "node seed.js && node server.js"
+    ports:
+      - "127.0.0.1:3001:3000"
+  worker:
+    <<: *app
+    depends_on:
+      app:
+        condition: service_started
+    command: node worker.js --daily
+volumes:
+  postgres-data:

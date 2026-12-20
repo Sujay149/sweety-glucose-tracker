@@ -10,6 +10,8 @@ Each demo login opens a separate 62-day sample journal with three readings today
 
 ![Sweety overview](screens/daily.png)
 
+For the read-only clinician view, choose **Doctor demo** on the login screen, then **Log in**. The sample login is `doctor@example.com` with password `SweetyDoctor42`. Switch between the two assigned synthetic patients, choose a date and compare their daily or monthly reports. New registrations always create patients. Never assign a real account to the public demo doctor.
+
 ## Assignment checklist
 
 - [x] Register and log in with bcrypt password hashing and PostgreSQL sessions.
@@ -17,9 +19,32 @@ Each demo login opens a separate 62-day sample journal with three readings today
 - [x] Require an integer from 40 through 600 mg/dL and reject future dates, duplicate slots and a fifth reading.
 - [x] Display highest, lowest, average to one decimal and count, plus an empty state. Daily reports list individual slots and values.
 - [x] Include a seed script, example environment, tests and screenshots.
-- [x] Bonus features include an interactive monthly line chart and React Testing Library form tests.
+### All seven bonus tasks
 
-## Run locally
+| Feature | How to verify |
+| --- | --- |
+| Pagination | In History choose Previous month and use the page arrows. GET /api/readings?page=1&limit=20 supports independent server-side pagination. |
+| Monthly line chart | In Overview choose Previous month and filter by time slot. |
+| Docker Compose | Start the stack using the command below. |
+| React Testing Library | Run `npm run test:ui`. |
+| Redis | Repeat a dated report request and look for X-Report-Cache HIT. Changing a reading invalidates all report periods for that owner. |
+| BullMQ | Run the reminder worker below and inspect the logs. No emails or texts are sent. |
+| Doctor role | [Doctor view](screens/doctor.png) · [Mobile doctor view](screens/doctor-mobile.png) |
+
+## Run with Docker
+
+From the repository root with Docker Compose available, run
+
+```sh
+docker compose up --build -d
+docker compose ps
+docker compose exec app npm run reminders
+docker compose logs worker
+```
+
+Open [Sweety on port 3001](http://127.0.0.1:3001). The app initializes and seeds PostgreSQL. Redis and PostgreSQL are only accessible on the Compose network. The worker runs daily at 15:00 UTC (20:30 India time). Stop with `docker compose down`. The named database volume survives restarts. The default secrets are for local development only.
+
+## Run locally without Docker
 
 Use Node.js 22.23 or a compatible newer LTS release, npm and Git. The hosted demo needs no local setup.
 
@@ -43,16 +68,20 @@ npm start
 
 Open [localhost on port 3000](http://127.0.0.1:3000). The seed creates the demo login and sample rows once. Repeating it skips the existing email. For hot reload, keep Express running and run `npm run dev` in another terminal. Open the Vite URL. The development proxy assumes the API uses port 3000. Rebuild after UI changes before using the Express-served version.
 
+For optional caching and background jobs outside Docker, set REDIS_URL to a dedicated Redis connection string. Leave it blank to use PostgreSQL alone. Run `npm run reminders` for one scan or `node worker.js --daily` for scheduling. HOST is the local listening interface. CRON_SECRET is only needed for the hosted scheduler endpoint.
+
 ## Tests
 
 | Command | Coverage |
 | --- | --- |
 | `npm test` | Both suites |
-| `npm run test:api` | Node test runner and Supertest, including ownership, CRUD, limits, leap years, time zones, demo isolation, chart data and CSV |
+| `npm run test:api` | Node test runner and Supertest, including doctor assignment checks, pagination, ownership, CRUD, limits, leap years, time zones, demo isolation, chart data and CSV |
 | `npm run test:ui` | Vitest, jsdom and React Testing Library for form validation, submission, duplicates, editing and daily report rows |
 | `npm run build` | Production frontend bundle |
 
 API tests need the local database running and `.env` configured. They start Express internally and clean up their test accounts. Use a development database. UI tests run without PostgreSQL.
+
+The Redis integration assertion runs when REDIS_URL is configured. Use a dedicated test database and Redis instance to avoid mixing cached reports across environments.
 
 ## Architecture
 
@@ -62,18 +91,29 @@ API tests need the local database running and `.env` configured. They start Expr
 | Navigation and requests | Hash routes and Fetch | `pages.jsx`, `client.js` |
 | API | Node.js, Express, bcryptjs and express-session | `server.js`, `shared.js` |
 | Storage | PostgreSQL, pg and connect-pg-simple | `db.js`, `seed.js`, `demo.js` |
+| Cache and jobs | Redis, ioredis and BullMQ | `reportCache.js`, `reminders.js`, `worker.js` |
 | Hosting | Vercel and Neon PostgreSQL | `api/index.js`, `vercel.json` |
 
-Vercel serves the Vite build and routes API requests to Express. Production uses a pooled Neon `DATABASE_URL` and a private `SESSION_SECRET`. Local and hosted databases are independent.
+Vercel serves the Vite build and routes API requests to Express. Production uses a pooled Neon `DATABASE_URL` and a private `SESSION_SECRET`. Local and hosted databases are independent. Production also uses REDIS_URL and CRON_SECRET. Vercel Cron calls the protected reminder route daily at 15:00 UTC. It runs a bounded BullMQ worker with one job ID per India calendar day. Completed jobs are retained for seven runs to avoid duplicate reminders. Logs include internal patient IDs and unfilled slot counts only. The schedule uses India time for all patients.
+
+Cached reports use a five-minute expiry on each patient's hash. A write advances the PostgreSQL report revision atomically and deletes the Redis key. The revision prevents stale entries from being reused if deletion fails. Cache errors fall back to PostgreSQL. Doctor assignment checks run before cache lookup.
 
 ```mermaid
 erDiagram
     users ||--o{ readings : owns
+    users ||--o{ assignments : doctor
+    users ||--o{ assignments : patient
+    assignments {
+        int doctor PK,FK
+        int patient PK,FK
+    }
     users {
         int id PK
         text name
         text email UK
         text hash
+        text role
+        bigint report_version
         timestamptz demo_expires_at
     }
     readings {
@@ -106,6 +146,10 @@ Send JSON and retain the session cookie after registration or login. Protected r
 | POST | `/api/readings` | Add a reading |
 | PUT | `/api/readings/:id` | Replace the day, slot and value |
 | DELETE | `/api/readings/:id` | Delete an owned reading |
+
+Doctors use GET /api/patients to list assignments, then add `patient=<id>` to GET /api/readings. Doctor writes and unassigned reads return 403. Assignments are managed by trusted database operators through the assignments table.
+
+GET /api/readings without a day returns newest days first. Page defaults to 1 and limit to 20 (maximum 100). The response includes readings and pagination with page, limit, total and pages. For a dated report, pagination is optional and summary statistics always cover the full range. The UI filters the entire selected period before displaying pages of 20.
 
 Example request body for adding or editing a reading
 
@@ -142,3 +186,5 @@ Slot IDs are 0 for morning fasting, 1 after breakfast, 2 after lunch and 3 after
 - Demo sessions use temporary owners. Logout removes them immediately. Abandoned demo journals expire after nine hours and are cleaned up on a later demo login.
 - Passwords use bcrypt cost 12. Session cookies last eight hours and use HttpOnly, SameSite Strict and Secure on Vercel. Failed authentication attempts are limited in memory per server instance.
 - With more time I would add shared rate limiting across instances, automated browser checks in CI and backup recovery tests. This assignment is for synthetic data and would need a privacy and security review before real patient use.
+
+
