@@ -1,3 +1,5 @@
+import helmet from "helmet";
+import { rateLimit } from "express-rate-limit";
 import express from "express";
 import session from "express-session";
 import store from "connect-pg-simple";
@@ -8,13 +10,35 @@ import { pathToFileURL } from "node:url";
 export const app = express();
 if (!process.env.SESSION_SECRET) throw Error("Set SESSION_SECRET");
 app.use(
-  express.json(),
+  helmet({
+    contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } },
+  }),
+);
+app.use("/api", (req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+app.use(
+  ["/api/login", "/api/register"],
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 12,
+    skipSuccessfulRequests: true,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+      error: "Too many unsuccessful attempts. Please try again in 15 minutes.",
+    },
+  }),
+);
+app.use(
+  express.json({ limit: "8kb" }),
   session({
     secret: process.env.SESSION_SECRET,
     store: new (store(session))({ pool: db, createTableIfMissing: true }),
     resave: false,
     saveUninitialized: false,
-    cookie: { sameSite: "strict", httpOnly: true },
+    cookie: { maxAge: 8 * 60 * 60 * 1000, sameSite: "strict", httpOnly: true },
   }),
 );
 function fail(res, error, status = 400) {

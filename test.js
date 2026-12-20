@@ -61,3 +61,43 @@ test("private log and calendar reports", async (t) => {
   await a.delete(path + "/" + id).expect(200);
 });
 after(() => db.end());
+import { series, csv } from "./trend.js";
+const sample = {
+  start: "2024-02-27",
+  finish: "2024-02-29",
+  readings: [
+    { day: "2024-02-27", slot: 0, value: 81 },
+    { day: "2024-02-27", slot: 1, value: 110 },
+    { day: "2024-02-29", slot: 0, value: 121 },
+  ],
+};
+test("daily averages preserve missing dates and leap days", () => {
+  assert.deepEqual(
+    series(sample).map((d) => d.value),
+    [95.5, null, 121],
+  );
+  assert.deepEqual(
+    series(sample, "0").map((d) => d.value),
+    [81, null, 121],
+  );
+  assert.deepEqual(
+    series(sample, "1").map((d) => d.value),
+    [110, null, null],
+  );
+});
+test("export contains only dates, slot labels and glucose values", () => {
+  const rows = csv(sample, ["Fasting", "Breakfast"]).split("\r\n");
+  assert.equal(rows.length, 4);
+  assert.equal(rows[1], "2024-02-27,Fasting,81");
+});
+test("private responses cannot be cached and anonymous requests are rejected", async () => {
+  await request(app)
+    .get("/api/readings")
+    .expect("Cache-Control", "no-store")
+    .expect(401);
+});
+test("throttle consecutive rejected logins", async () => {
+  for (let i = 0; i < 12; i++)
+    await request(app).post("/api/login").send({}).expect(400);
+  await request(app).post("/api/login").send({}).expect(429);
+});
