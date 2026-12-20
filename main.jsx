@@ -1,4 +1,11 @@
-import { House, History, ChartPie, Hand } from "lucide-react";
+import {
+  usePage,
+  href,
+  Navigation,
+  OverviewLinks,
+  Breakdown,
+  Records,
+} from "./pages.jsx";
 import Trend from "./Trend.jsx";
 import { csv } from "./trend";
 import { Download, Printer, CalendarDays, Check, Undo2 } from "lucide-react";
@@ -237,13 +244,18 @@ function Progress({ report }) {
   );
 }
 function App() {
-  const [section, go] = useState("home");
+  const page = usePage();
+  const { section, day, period } = page;
   const hour = new Date().getHours();
-  function jump(id) {
-    go(id);
-    document.getElementById(id)?.scrollIntoView({ block: "start" });
+  function date(d) {
+    location.hash = href(section, d, period);
   }
-
+  function select(p) {
+    location.hash = href(section, day, p);
+  }
+  function openDay(d) {
+    location.hash = href("history", d, "daily");
+  }
   const [month, setMonth] = useState(null),
     [notice, notify] = useState(null),
     [expired, expire] = useState(false);
@@ -265,8 +277,6 @@ function App() {
     return () => clearTimeout(timer);
   }, [notice]);
   const [user, setUser] = useState(),
-    [day, date] = useState(today()),
-    [period, select] = useState("daily"),
     [report, set] = useState(null),
     [item, edit] = useState(null),
     [version, refresh] = useState(0),
@@ -294,6 +304,9 @@ function App() {
       active = false;
     };
   }, [day, period, user, version]);
+  useEffect(() => {
+    edit(null);
+  }, [section, day, period]);
   if (user === undefined) return null;
   if (!user)
     return (
@@ -326,6 +339,7 @@ function App() {
       <header id="home">
         <div>
           {logo}
+          <Navigation {...page} />
           <span className="avatar">{user.name[0].toUpperCase()}</span>
           <b>{user.name}</b>
           <button
@@ -339,8 +353,7 @@ function App() {
               }
               notify(null);
               setMonth(null);
-              date(today());
-              select("daily");
+              location.hash = "/overview";
               set(null);
               setUser(null);
             }}
@@ -349,15 +362,19 @@ function App() {
           </button>
         </div>
       </header>
-      <main>
+      <main className={section}>
         <section className="hero">
-          <div className="welcome">
-            <p>
-              Good {hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"}{" "}
-              👋
-            </p>
-            <h1>{user.name}</h1>
-          </div>
+          {section === "overview" ? (
+            <div className="welcome">
+              <p>
+                Good{" "}
+                {hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"} 👋
+              </p>
+              <h1>{user.name}</h1>
+            </div>
+          ) : (
+            <h1>{section === "history" ? "History" : "Reports"}</h1>
+          )}
           <div className="tools">
             <button
               disabled={!report?.count}
@@ -402,7 +419,7 @@ function App() {
             </button>
           </div>
         </section>
-        <nav>
+        <nav aria-label="Report period">
           <div>
             {Object.entries({
               daily: "Daily",
@@ -458,165 +475,121 @@ function App() {
         {report && (
           <>
             <div className={"workspace " + period}>
-              <section className="stats">
-                {[
-                  ["Average blood sugar", report.average, Activity],
-                  ["Highest", report.high, ArrowUpRight],
-                  ["Lowest", report.low, ArrowDownRight],
-                  ["Readings", report.count, Layers],
-                ].map(([label, value, Icon], i) => (
-                  <article key={label}>
-                    <div>
-                      <i>
-                        <Icon />
-                      </i>
-                      {label}
-                    </div>
-                    <em>{value ?? "—"}</em>
-                    {i < 3 ? "mg/dL" : period === "daily" ? "/ 4" : "total"}
-                    {i === 0 && (
-                      <div aria-hidden="true" className="bars">
-                        {[44, 30, 65, 90, 52, 34, 70, 47, 38, 60, 31].map(
-                          (n, j) => (
-                            <i key={j} style={{ height: n + "%" }} />
-                          ),
-                        )}
-                      </div>
-                    )}
-                    {i === 3 && <Progress report={report} />}
-                  </article>
-                ))}
-              </section>
-
-              <Trend
-                report={month}
-                open={(d) => {
-                  date(d);
-                  select("daily");
-                }}
-              />
-              <section id="history" className="panel log">
-                <div className="row">
-                  <h2>Reading log</h2>
-                  <small>
-                    {format(report.start)}
-                    {period !== "daily" && " – " + format(report.finish)}
-                  </small>
-                </div>
-                {period === "daily" && <Week day={day} choose={date} />}
-                {!report.count && (
-                  <p>No readings yet. Add your first reading.</p>
-                )}
-                {period === "daily" ? (
-                  slots.map((name, i) => {
-                    const Icon = [Sunrise, Coffee, Sun, Moon][i],
-                      r = report.readings.find((r) => r.slot === i);
-                    return (
-                      <div className="entry" key={name}>
-                        <i className={"slot s" + i}>
-                          <Icon />
-                        </i>
-                        <span>
-                          {name.replace(" (fasting)", "")}
-                          {!i && <small>Fasting</small>}
-                        </span>
-                        {r ? (
-                          <>
-                            <b>
-                              {r.value} <small>mg/dl</small>
-                            </b>
-                            <button
-                              aria-label={"Edit " + name}
-                              onClick={() => edit(r)}
-                            >
-                              <Pencil />
-                            </button>
-                            <button
-                              aria-label={"Delete " + name}
-                              onClick={() => remove(r)}
-                            >
-                              <Trash2 />
-                            </button>
-                          </>
-                        ) : (
-                          <button
-                            className="add"
-                            onClick={() => edit({ day, slot: i })}
-                          >
-                            <Plus />
-                            Add
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })
-                ) : (
-                  <div className="table">
-                    <div className="columns">
-                      <span>Date</span>
-                      <span>Fasting</span>
-                      <span>Breakfast</span>
-                      <span>Lunch</span>
-                      <span>Dinner</span>
-                    </div>
-                    {Array.from(new Set(report.readings.map((r) => r.day)))
-                      .reverse()
-                      .map((d) => (
-                        <div className="entry" key={d}>
-                          <button
-                            onClick={() => {
-                              date(d);
-                              select("daily");
-                            }}
-                          >
-                            {format(d)}
-                          </button>
-                          {slots.map((name, i) => {
-                            const r = report.readings.find(
-                              (r) => r.day === d && r.slot === i,
-                            );
-                            return (
-                              <button
-                                key={name}
-                                title={name}
-                                aria-label={
-                                  format(d) +
-                                  " " +
-                                  name +
-                                  " " +
-                                  (r?.value ?? "Add")
-                                }
-                                onClick={() => edit(r || { day: d, slot: i })}
-                              >
-                                {r?.value ?? "+"}
-                              </button>
-                            );
-                          })}
+              {section === "reports" && (
+                <p className="range">
+                  {format(report.start)}
+                  {period !== "daily" && " – " + format(report.finish)}
+                </p>
+              )}
+              {section !== "history" && (
+                <>
+                  <section className="stats">
+                    {[
+                      ["Average blood sugar", report.average, Activity],
+                      ["Highest", report.high, ArrowUpRight],
+                      ["Lowest", report.low, ArrowDownRight],
+                      ["Readings", report.count, Layers],
+                    ].map(([label, value, Icon], i) => (
+                      <article key={label}>
+                        <div>
+                          <i>
+                            <Icon />
+                          </i>
+                          {label}
                         </div>
-                      ))}
+                        <em>{value ?? "—"}</em>
+                        {i < 3 ? "mg/dL" : period === "daily" ? "/ 4" : "total"}
+                        {i === 0 && (
+                          <div aria-hidden="true" className="bars">
+                            {[44, 30, 65, 90, 52, 34, 70, 47, 38, 60, 31].map(
+                              (n, j) => (
+                                <i key={j} style={{ height: n + "%" }} />
+                              ),
+                            )}
+                          </div>
+                        )}
+                        {i === 3 && <Progress report={report} />}
+                      </article>
+                    ))}
+                  </section>
+
+                  <Trend report={month} open={openDay} />
+                </>
+              )}
+              {section === "overview" && <OverviewLinks {...page} />}
+              {section === "reports" && <Breakdown report={report} {...page} />}
+              {section === "history" && (
+                <section id="history" className="panel log">
+                  <div className="row">
+                    <h2>Reading log</h2>
+                    <small>
+                      {format(report.start)}
+                      {period !== "daily" && " – " + format(report.finish)}
+                    </small>
                   </div>
-                )}
-              </section>
+                  {period === "daily" && <Week day={day} choose={date} />}
+                  {!report.count && (
+                    <p>No readings yet. Add your first reading.</p>
+                  )}
+                  {period === "daily" ? (
+                    slots.map((name, i) => {
+                      const Icon = [Sunrise, Coffee, Sun, Moon][i],
+                        r = report.readings.find((r) => r.slot === i);
+                      return (
+                        <div className="entry" key={name}>
+                          <i className={"slot s" + i}>
+                            <Icon />
+                          </i>
+                          <span>
+                            {name.replace(" (fasting)", "")}
+                            {!i && <small>Fasting</small>}
+                          </span>
+                          {r ? (
+                            <>
+                              <b>
+                                {r.value} <small>mg/dl</small>
+                              </b>
+                              <button
+                                aria-label={"Edit " + name}
+                                onClick={() => edit(r)}
+                              >
+                                <Pencil />
+                              </button>
+                              <button
+                                aria-label={"Delete " + name}
+                                onClick={() => remove(r)}
+                              >
+                                <Trash2 />
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              className="add"
+                              onClick={() => edit({ day, slot: i })}
+                            >
+                              <Plus />
+                              Add
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <Records
+                      report={report}
+                      format={format}
+                      edit={edit}
+                      remove={remove}
+                      choose={openDay}
+                    />
+                  )}
+                </section>
+              )}
             </div>
           </>
         )}
       </main>
-      <div className="dock">
-        {[
-          ["home", House, "Overview"],
-          ["history", History, "Reading log"],
-          ["reports", ChartPie, "Glucose trend"],
-        ].map(([id, Icon, name]) => (
-          <button
-            key={id}
-            aria-label={name}
-            aria-pressed={section === id}
-            onClick={() => jump(id)}
-          >
-            <Icon />
-          </button>
-        ))}
-      </div>
+
       {notice && (
         <aside role="status">
           <Check />
@@ -649,8 +622,7 @@ function App() {
             edit(null);
             notify({ text: item.id ? "Changes saved" : "Reading saved" });
             if (d < report.start || d > report.finish) {
-              date(d);
-              select("daily");
+              openDay(d);
             }
             refresh((v) => v + 1);
           }}

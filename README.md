@@ -4,11 +4,11 @@ A personal glucose log built with React, Express and PostgreSQL. Choose a date f
 
 ## Explore the journal
 
-On phones, use the floating shortcuts for the overview, reading log and chart. The blue plus opens the editor. On larger screens, the summary and chart sit side by side. The semicircle shows the percentage of available reading slots filled in the selected period. The colored bars beside the average are decorative.
+Use the top navigation on desktop or the floating bottom bar on mobile. Overview, History and Reports have separate URLs (#/overview, #/history and #/reports). The date and period travel with you across pages and survive a refresh. The blue plus opens the editor. On larger screens, the summary and chart sit side by side. The semicircle shows the percentage of available reading slots filled in the selected period. The colored bars beside the average are decorative.
 
 - Choose Month to date or Previous month to review the full reporting period. Daily view pairs the selected day's log with the trend from the first of that month through that day.
 - Filter the chart by slot or inspect daily averages. Missing days break the line. Each chart point averages that day's recorded values, while the report average uses every reading across the period.
-- Hover or focus a point for its value. Select a day to open its daily log. In the monthly grid, select a value to edit it or a plus sign to fill a missing slot.
+- Hover or focus a point for its value. Select a day to open its daily log. In History, select either monthly period to search by date, slot or value. Select a date for the daily editor. Reports includes a breakdown of averages by slot.
 - Export CSV downloads every recorded value in the selected report, regardless of the chart filter. Use the printer button to print or save as PDF. These files contain private data.
 - Undo is available for 10 seconds after deletion. It restores the reading with a new ID if the slot is still free.
 
@@ -16,7 +16,7 @@ On phones, use the floating shortcuts for the overview, reading log and chart. T
 
 ![Daily dashboard](screens/daily.png)
 
-[Mobile view](screens/mobile.png) · [Reading validation](screens/validation.png) · [Previous month](screens/monthly.png)
+[History](screens/history.png) · [Mobile history](screens/history-mobile.png) · [Mobile view](screens/mobile.png) · [Reading validation](screens/validation.png) · [Previous month](screens/monthly.png)
 
 ## Local setup
 
@@ -56,6 +56,8 @@ Helmet sets browser security headers. API responses use no-store. Sessions have 
 - Dates use the server's local calendar for future-date validation. The browser and server are assumed to share a time zone. Month to date includes the selected day. Previous month uses the entire preceding calendar month.
 - GET /api/readings accepts day (YYYY-MM-DD) and period (daily, mtd or previous). The average weights each reading equally. The four allowed slot IDs and a unique owner/date/slot constraint enforce the daily limit even under concurrent writes.
 - This is a local assignment demo. Before using real patient data I would add HTTPS with secure cookies, a shared rate-limit store across servers, backups and a privacy review. I would also add automated browser tests and per-user time zones.
+
+
 
 
 
