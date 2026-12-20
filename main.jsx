@@ -1,3 +1,4 @@
+import Auth from "./Auth.jsx";
 import HistoryPage from "./HistoryPage.jsx";
 import ReportView from "./ReportView.jsx";
 import { usePage, href, Navigation, OverviewLinks } from "./pages.jsx";
@@ -40,67 +41,6 @@ const logo = (
     Sweety
   </strong>
 );
-function Auth({ setUser, expired }) {
-  const [signup, toggle] = useState(false),
-    [error, warn] = useState("");
-  async function submit(e) {
-    e.preventDefault();
-    try {
-      setUser(
-        await api(
-          signup ? "register" : "login",
-          Object.fromEntries(new FormData(e.target)),
-        ),
-      );
-    } catch (e) {
-      warn(e.message);
-    }
-  }
-  return (
-    <section className="auth">
-      <form onSubmit={submit}>
-        {logo}
-        <h1>{signup ? "Create account" : "Welcome back"}</h1>
-        <p>
-          {expired
-            ? "Session expired. Please log in again."
-            : "Your personal blood glucose journal."}
-        </p>
-        {signup && (
-          <label>
-            Name
-            <input name="name" required />
-          </label>
-        )}
-        <label>
-          Email
-          <input name="email" type="email" required />
-        </label>
-        <label>
-          Password
-          <input
-            name="password"
-            type="password"
-            minLength={8}
-            placeholder="At least 8 characters"
-            required
-          />
-        </label>
-        <p role="alert">{error}</p>
-        <button className="primary">{signup ? "Sign up" : "Log in"}</button>
-        <button
-          type="button"
-          onClick={() => {
-            toggle(!signup);
-            warn("");
-          }}
-        >
-          {signup ? "Already registered? Log in" : "New to Sweety? Sign up"}
-        </button>
-      </form>
-    </section>
-  );
-}
 function Editor({ item, close, done }) {
   const [busy, saving] = useState(false);
   const ref = React.useRef();
@@ -278,6 +218,8 @@ function App() {
   if (!user)
     return (
       <Auth
+        api={api}
+        logo={logo}
         expired={expired}
         setUser={(u) => {
           expire(false);
@@ -550,4 +492,3 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")).render(<App />);
-
